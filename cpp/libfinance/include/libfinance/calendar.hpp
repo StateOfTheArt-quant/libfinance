@@ -19,6 +19,8 @@ std::vector<Date> get_all_trading_dates(const std::string& market = "cn");
 struct CalendarCoverage {
   Date history_start;
   Date confirmed_through;
+  //: the exchanges the calendar covers (XSHG, XSHE...)
+  std::vector<std::string> exchanges;
 };
 //: How far the release confirms the calendar.
 CalendarCoverage get_calendar_coverage(const std::string& market = "cn");

@@ -26,7 +26,7 @@ def deserialize_arrow(data):
     """A table answer of the C++ server: Arrow IPC stream bytes -> DataFrame."""
     import pyarrow as pa
 
-    table = pa.ipc.open_stream(data).read_all()
+    table = pa.ipc.open_stream(pa.py_buffer(data)).read_all()   # bytes or a memoryview, read in place
     frame = table.to_pandas()
     # decimal128/256 columns arrive as object columns of decimal.Decimal; name them so an API can convert them
     # (an empty answer has no values to recognise them by)
@@ -68,6 +68,50 @@ class RpcError(Exception):
         self.message = message
         self.kind = kind
         super().__init__(f"RpcError(code={code}): {message}")
+
+
+class ArgumentError(RpcError, ValueError):
+    """服务端拒绝了参数（缺少必填参数、取值不对、日期颠倒……）。也是 ValueError：参数检查从客户端移到服务端之后，
+    按 ValueError 捕获的旧代码照常工作。"""
+
+    def __str__(self):
+        return self.message
+
+
+class CalendarCoverageError(RpcError, ValueError):
+    """查询落在 release 确认过的区间之外。
+
+    这不是"那天没有交易"——是没人发布过那一天，所以任何答案都是猜的。服务端宁可报错，
+    也不让调用方拿到一个悄悄变短的结果。"""
+
+    def __str__(self):
+        return self.message
+
+
+#: 服务端错误类别 -> 抛出的异常类（其余为 RpcError）。
+_ERROR_CLASSES = {
+    "CalendarCoverageError": CalendarCoverageError,
+    **{kind: ArgumentError for kind in ("CapabilityArgumentError", "ArgumentError", "ValueError", "TypeError",
+                                        "UnsupportedTypeError", "UnknownFieldError", "InvalidFieldError")},
+}
+
+
+def _warn_notices(resp):
+    """答复的 meta：数据版本交给按版本的缓存（省掉它自己的 ping），服务端对这次答复的说明
+    （档位限制改了参数、没有这个代码……）作为 UserWarning 发出。"""
+    meta = resp.get("meta") if isinstance(resp, dict) else None
+    if not isinstance(meta, dict):
+        return
+    version = meta.get("data_version")
+    if isinstance(version, str) and version:
+        from libfinance.utils.cache import note_data_version
+        note_data_version(version)
+    notices = meta.get("notices")
+    if not notices:
+        return
+    import warnings
+    for notice in notices:
+        warnings.warn(str(notice), UserWarning, stacklevel=4)
 
 
 # ==========================================
@@ -112,6 +156,11 @@ class FrameType:
 class FrameFlags:
     NONE = 0x00
     LZ4_COMPRESSED = 0x01
+    #: 请求：客户端读得懂 RAW 答复。答复：本帧是 RAW——
+    #: ``[u32 header_len][msgpack 头（不压缩）][答复的字节原样]``\ ：头是去掉 result.data 的信封，字节（服务端
+    #: 已压缩过的 Arrow IPC）就是 result.data，不经 lz4、不包进 msgpack，就地读取不拷贝。旧服务端不认这个
+    #: 标志，照旧回 lz4 帧，两种都读。
+    RAW = 0x02
 
 
 # ==========================================
@@ -135,7 +184,7 @@ def encode_rpc_request(request_id, function_name, args, compress=True):
         payload = raw_payload
         flags = FrameFlags.NONE
 
-    return encode_frame(FrameType.RPC_REQUEST, request_id, flags, payload)
+    return encode_frame(FrameType.RPC_REQUEST, request_id, flags | FrameFlags.RAW, payload)
 
 
 def encode_control_frame(frame_type, request_id=0):
@@ -143,6 +192,16 @@ def encode_control_frame(frame_type, request_id=0):
 
 
 def decode_payload(flags, payload):
+    if flags & FrameFlags.RAW:
+        # 头之后的字节就是 result.data：交出一个 memoryview（不拷贝），Arrow 直接在接收缓冲上读
+        view = memoryview(payload)
+        (header_len,) = struct.unpack_from('!I', view, 0)
+        if 4 + header_len > len(view):
+            raise ValueError("RAW frame header runs past its end")
+        envelope = msgpack.unpackb(view[4:4 + header_len], raw=False)
+        if isinstance(envelope, dict) and isinstance(envelope.get("result"), dict):
+            envelope["result"]["data"] = view[4 + header_len:]
+        return envelope
     if flags & FrameFlags.LZ4_COMPRESSED:
         decompressed = lz4.frame.decompress(payload)
     else:
@@ -461,11 +520,13 @@ class RpcClient:
         """Unwrap the unified envelope. Return result on success, raise RpcError on error."""
         if not isinstance(resp, dict):
             return resp
+        _warn_notices(resp)
         status = resp.get("status")
         if status == "error":
             code = resp.get("code", -1)
             message = resp.get("message", "Unknown error")
-            raise RpcError(code, message, resp.get("kind"))
+            kind = resp.get("kind")
+            raise _ERROR_CLASSES.get(kind, RpcError)(code, message, kind)
         if "result" in resp:
             raw_output = resp["result"]
             if isinstance(raw_output, dict) and raw_output.get("type") == "pandas":
@@ -541,7 +602,7 @@ class RpcClient:
         frame_type = body_data[0]
         request_id = struct.unpack('!I', body_data[1:5])[0]
         flags = body_data[5]
-        payload = body_data[FRAME_META_SIZE:]
+        payload = memoryview(body_data)[FRAME_META_SIZE:]   # a view: a large answer is not copied again
 
         return frame_type, request_id, flags, payload
 

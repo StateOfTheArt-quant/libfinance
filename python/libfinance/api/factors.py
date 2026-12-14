@@ -15,7 +15,6 @@ from typing import List, Optional, Union
 import pandas as pd
 
 from libfinance.client import get_client
-from libfinance.utils.cache import warn_if_clamped, warn_if_truncated
 from libfinance.utils.decorators import export_as_api
 from libfinance.utils.utils import to_date_str
 from libfinance.utils.validators import ensure_list_of_string, ensure_string
@@ -42,17 +41,9 @@ def get_factor_exposure(
               （库展开为 ``owner/library/factor``\ ）。
     """
     ids = ensure_list_of_string(order_book_ids, "order_book_ids")
-    if not ids:
-        raise ValueError("order_book_ids: at least one order book id expected")
     names = ensure_list_of_string(factor_names, "factor_names")
-    if not names:
-        raise ValueError("factor_names: at least one factor name expected")
     start, end = to_date_str(start_date), to_date_str(end_date)
-    if start > end:
-        raise ValueError("start_date {} is after end_date {}".format(start, end))
     members = None if universe is None else ensure_list_of_string(universe, "universe")
-    warn_if_clamped("get_factor_exposure", start)
-    warn_if_truncated("get_factor_exposure", len(ids))
     frame = get_client().get_factor_exposure(order_book_ids=ids, factor_names=names, start_date=start,
                                              end_date=end, universe=members)
     if not isinstance(frame, pd.DataFrame) or not {"order_book_id", "date"} <= set(frame.columns):

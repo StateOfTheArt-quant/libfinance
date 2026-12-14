@@ -30,6 +30,12 @@ before(async () => {
                  "X-Libfinance-Clamped": "clamp_date_window start_date=2025-12-11" });
           return;
         case "/v1/get_trading_calendar": json(200, ["1990-12-19T00:00:00"]); return;
+        case "/v1/noticed":
+          // two notices, percent-encoded as the server sends them (commas too)
+          res.setHeader("X-Libfinance-Notice", [encodeURIComponent("get_price: ['NOPE.XSHG'] 不是已知的证券代码"),
+                                                encodeURIComponent("第二条")]);
+          json(200, { columns: [], rows: [] }, { "X-Libfinance-Data-Version": "sha256:abc" });
+          return;
         case "/v1/bad": json(400, { code: 2001, kind: "CapabilityArgumentError", message: "缺少必填参数" }); return;
         case "/v1/limited":
           json(429, { code: 1401, kind: "RateLimitError", reason: "daily_bytes", message: "今日流量已用尽", retry_after: 3600 },
@@ -94,4 +100,13 @@ test("errors carry status, code, kind, reason, retryAfter", async () => {
 test("network failure is status 0 and retryable", async () => {
   const c = new LibfinanceClient({ baseUrl: "http://127.0.0.1:1" });
   await assert.rejects(c.ping(), (e) => e.status === 0 && e.retryable);
+});
+
+test("notices and the data version come with the answer", async () => {
+  const client = new LibfinanceClient({ baseUrl: base });
+  const r = await client.call("noticed", {});
+  assert.deepEqual(r.notices, ["get_price: ['NOPE.XSHG'] 不是已知的证券代码", "第二条"]);
+  assert.equal(r.dataVersion, "sha256:abc");
+  const plain = await client.call("get_trading_calendar", { market: "cn" });
+  assert.deepEqual(plain.notices, []);
 });

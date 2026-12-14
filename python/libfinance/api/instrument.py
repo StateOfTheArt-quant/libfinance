@@ -45,18 +45,6 @@ class Instrument(object):
         )
 
 
-def _normalize_types(type_):
-    if type_ is None:
-        return None
-    out = []
-    for item in ensure_list_of_string(type_, "type"):
-        value = item.lower()
-        if value not in VALID_TYPES:
-            raise ValueError("invalid type: {!r}, choose any in {}".format(item, list(VALID_TYPES)))
-        out.append(value)
-    return out
-
-
 def _optional_strings(value, name):
     return None if value is None else ensure_list_of_string(value, name)
 
@@ -92,7 +80,7 @@ def all_instruments(
     :param cached: 是否使用按服务端数据版本更新的缓存；显式指定市场时直接查询。
     :returns: DataFrame，列为 ``order_book_id, type, market, name, exchange, source``\ 。
     """
-    types = _normalize_types(type)
+    types = None if type is None else ensure_list_of_string(type, "type")
     sources = _optional_strings(source, "source")
     as_of = to_date_str(as_of) if as_of is not None else None
     if cached and market is None:
@@ -120,10 +108,6 @@ def instruments(
     """
     single = isinstance(order_book_ids, str)
     ids = ensure_list_of_string(order_book_ids, "order_book_ids")
-    if not ids:
-        raise ValueError("order_book_ids: at least one order book id expected")
-    if not isinstance(last_known, bool):
-        raise ValueError("last_known: a bool expected, got {!r}".format(last_known))
     as_of = to_date_str(as_of) if as_of is not None else None
     found = get_client().instruments(order_book_ids=ids, as_of=as_of, last_known=last_known) or []
     by_id = {item["order_book_id"]: Instrument(item) for item in found}

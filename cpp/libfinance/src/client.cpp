@@ -403,6 +403,14 @@ VersionState& version_state() {
 //: Python 的 stale-while-revalidate：2 秒内直接复用；过期但已知一个版本时，先用它答这次调用、
 //: 在后台再问（原先每次过期都同步 ping，交互式使用里几乎每个调用多付一个往返）；
 //: 还不知道任何版本时才同步问，并发的同步询问合并成一次。
+void note_data_version(const std::string& version) {
+  VersionState& state = version_state();
+  std::lock_guard<std::mutex> guard(state.lock);
+  state.version = version;
+  state.checked = true;
+  state.checked_at = std::chrono::steady_clock::now();
+}
+
 std::optional<std::string> current_data_version() {
   VersionState& state = version_state();
   const auto now = std::chrono::steady_clock::now();

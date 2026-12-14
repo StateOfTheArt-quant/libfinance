@@ -251,37 +251,30 @@ def test_a_failed_load_is_not_cached_and_reaches_every_waiter(versioned):
 
 # ---------------------------------------------------------------- arguments
 
-@pytest.fixture
-def calendar(monkeypatch):
+def test_the_calendar_is_the_servers(monkeypatch):
+    """v0.1.7 answered n=0 with the day itself and a reversed range with -5 sessions. The calendar functions are
+    now server functions (one answer for every client and HTTP): the client sends the dates as ISO days and n
+    as it was given (a numpy integer as an int) and refuses nothing itself."""
+    import numpy as np
     from libfinance.api import calendar as module
 
-    sessions = pd.to_datetime(["2024-05-13", "2024-05-14", "2024-05-15", "2024-05-16", "2024-05-17"])
-    monkeypatch.setattr(module, "_calendar",
-                        lambda market="cn": (sessions, pd.Timestamp("2024-05-01"), pd.Timestamp("2024-05-31")))
-    return module
+    calls = []
 
+    class Client:
+        def call(self, name, args):
+            calls.append((name, args))
+            return {"count_trading_dates": 5, "get_previous_trading_date": "2024-05-13",
+                    "get_trading_dates": '["2024-05-13T00:00:00","2024-05-14T00:00:00"]'}[name]
 
-@pytest.mark.parametrize("n", [0, -1, -5, 1.5, True, None])
-def test_the_nth_trading_day_needs_a_positive_integer(calendar, n):
-    """v0.1.7: n=0 answered the day itself; n=-1 indexed from the other end of the calendar."""
-    for function in (calendar.get_previous_trading_date, calendar.get_next_trading_date):
-        with pytest.raises(ValueError, match="positive integer"):
-            function("2024-05-15", n=n)
-    with pytest.raises(ValueError, match="positive integer"):
-        calendar.get_n_trading_dates_until("2024-05-15", n)
-
-
-def test_calendar_ranges_and_dates_are_checked(calendar):
-    """v0.1.7: a reversed range counted -5 sessions; None became NaT and answered an empty range."""
-    assert calendar.count_trading_dates("2024-05-13", "2024-05-17") == 5
-    assert calendar.get_previous_trading_date("2024-05-15", n=2) == pd.Timestamp("2024-05-13")
-    for function in (calendar.count_trading_dates, calendar.get_trading_dates):
-        with pytest.raises(ValueError, match="is after"):
-            function("2024-05-17", "2024-05-13")
-        with pytest.raises(ValueError, match="date is required"):
-            function(None, "2024-05-13")
-    with pytest.raises(ValueError, match="date is required"):
-        calendar.is_trading_date(None)
+    monkeypatch.setattr(module, "get_client", lambda: Client())
+    assert module.count_trading_dates(20240513, datetime.date(2024, 5, 17)) == 5
+    assert module.get_previous_trading_date("2024-05-15", n=np.int64(2)) == pd.Timestamp("2024-05-13")
+    assert list(module.get_trading_dates("2024-05-13", "2024-05-14")) == list(pd.to_datetime(["2024-05-13", "2024-05-14"]))
+    assert calls[0] == ("count_trading_dates", {"start_date": "2024-05-13", "end_date": "2024-05-17", "market": "cn"})
+    assert calls[1] == ("get_previous_trading_date", {"date": "2024-05-15", "n": 2, "market": "cn"})
+    assert type(calls[1][1]["n"]) is int
+    module.get_previous_trading_date("2024-05-15", n=0)
+    assert calls[-1][1]["n"] == 0          # the server says why not
 
 
 class Recorder:
@@ -308,19 +301,8 @@ def test_pit_financials_take_a_date_as_as_of(monkeypatch, as_of):
     libfinance.get_pit_financials_ex("600000.XSHG", "revenue", "2023q1", "2023-Q4", as_of=as_of)
     sent = recorder.calls[0][1]
     assert isinstance(sent["as_of"], str) and sent["as_of"].startswith("2024-01-01")
-    assert (sent["start_quarter"], sent["end_quarter"]) == ("2023q1", "2023q4")
+    assert (sent["start_quarter"], sent["end_quarter"]) == ("2023q1", "2023-Q4")   # the server normalizes
     msgpack.packb(sent)
-
-
-@pytest.mark.parametrize("quarter", ["2023q5", "2023q0", "q", "abcq1", "2023-03"])
-def test_a_malformed_quarter_is_refused_before_the_request(monkeypatch, quarter):
-    from libfinance.api import financials
-
-    recorder = Recorder()
-    monkeypatch.setattr(financials, "get_client", lambda: recorder)
-    with pytest.raises(ValueError, match="quarter"):
-        libfinance.get_pit_financials_ex("600000.XSHG", "revenue", quarter, "2023q4")
-    assert recorder.calls == []
 
 
 @pytest.mark.parametrize("name", ["get_instrument_industry", "get_instrument_indices", "get_instrument_themes"])
@@ -338,33 +320,20 @@ def test_reverse_lookups_need_codes(monkeypatch, name, bad):
     assert recorder.calls == []
 
 
-def test_get_price_refuses_an_empty_field_list_and_an_int_code():
-    with pytest.raises(ValueError, match="at least one field"):
-        libfinance.get_price("600000.XSHG", "2024-05-13", "2024-05-17", fields=[])
+def test_get_price_refuses_an_int_code():
     with pytest.raises(ValueError, match="order_book_ids"):
         libfinance.get_price(600000, "2024-05-13", "2024-05-17")
 
 
-def test_get_price_asks_metadata_only_when_the_answer_is_incomplete(monkeypatch):
-    """v0.1.7 asked the tier limits and the coverage before every recent query: 4 round trips on a cold start."""
+def test_a_get_price_is_one_round_trip(monkeypatch):
+    """v0.1.7 asked the tier limits and the coverage before every recent query: 4 round trips on a cold start.
+    The notices (clamped, unknown codes, beyond coverage) come with the answer now: one request, always."""
     from libfinance.api import get_price as module
 
     frame = pd.DataFrame({"order_book_id": ["600000.XSHG"], "session_date": ["2024-05-13"], "close": [7.0]})
     recorder = Recorder(frame)
-    asked = []
     monkeypatch.setattr(module, "get_client", lambda: recorder)
-    monkeypatch.setattr(module, "warn_if_clamped", lambda *a: asked.append("limits"))
-    monkeypatch.setattr(module, "_warn_beyond_coverage", lambda *a: asked.append("coverage"))
     today = datetime.date.today().isoformat()
-    module.get_price("600000.XSHG", "2024-05-13", today)
-    assert [name for name, _ in recorder.calls] == ["get_price"] and asked == []
+    module.get_price(["600000.XSHG", "999999.XSHG"], "2024-05-01", today)
+    assert [name for name, _ in recorder.calls] == ["get_price"]
 
-    # the answer starts after start_date: it may have been clamped, so the limits are looked up
-    module.get_price("600000.XSHG", "2024-05-01", today)
-    assert asked == ["limits"]
-
-    # a code with no row at all: instruments tells an unknown code from one without bars
-    recorder.calls.clear()
-    with pytest.warns(UserWarning, match="999999.XSHG"):
-        module.get_price(["600000.XSHG", "999999.XSHG"], "2024-05-13", today)
-    assert [name for name, _ in recorder.calls] == ["get_price", "instruments"]

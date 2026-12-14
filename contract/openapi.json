@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "libfinance HTTP API",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "libfinance 数据服务的 HTTP 接口：POST /v1/<函数名>，请求体是参数的 JSON 对象。与 TCP 二进制协议共用同一组函数、同一套额度与封禁。不登录，额度按调用方 IP 计。由 contract/openapi.py 从 contract.json 生成，勿手改。说明见 docs/http-api.md。"
  },
  "servers": [
@@ -583,6 +583,1089 @@
     },
     "x-libfinance-returns": "raw",
     "x-libfinance-target": "calendar.coverage"
+   }
+  },
+  "/v1/get_all_trading_dates": {
+   "post": {
+    "operationId": "get_all_trading_dates",
+    "summary": "every session of the market's calendar",
+    "tags": [
+     "service"
+    ],
+    "requestBody": {
+     "required": false,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "market": {
+          "type": "string",
+          "default": "cn"
+         }
+        },
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "日期列表（ISO 8601，按日）。every session of the market's calendar",
+      "headers": {
+       "X-Quota-Used-Bytes": {
+        "$ref": "#/components/headers/QuotaUsed"
+       },
+       "X-Quota-Limit-Bytes": {
+        "$ref": "#/components/headers/QuotaLimit"
+       },
+       "X-Libfinance-Clamped": {
+        "$ref": "#/components/headers/Clamped"
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "format": "date-time"
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "参数错误（缺少必填参数、类型不对、未知代码等）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "权限不足（档位不够，或该 IP 被封禁）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "没有这个函数",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "406": {
+      "description": "Accept 不含服务端能给的格式",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "413": {
+      "description": "请求体过大，或应答超过单次上限 / json_max_rows（改用 Arrow）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "415": {
+      "description": "请求体不是 JSON（要带 Content-Type: application/json）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "限流（rps）或今日字节额度用尽",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      },
+      "headers": {
+       "Retry-After": {
+        "$ref": "#/components/headers/RetryAfter"
+       }
+      }
+     },
+     "503": {
+      "description": "该能力暂不可用（数据未就绪、服务端没接行情等）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "服务端内部错误",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-libfinance-returns": "datetime_index"
+   }
+  },
+  "/v1/get_trading_dates": {
+   "post": {
+    "operationId": "get_trading_dates",
+    "summary": "sessions within [start_date, end_date]; CalendarCoverageError outside the confirmed range",
+    "tags": [
+     "service"
+    ],
+    "requestBody": {
+     "required": false,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "start_date": {
+          "type": "string",
+          "format": "date"
+         },
+         "end_date": {
+          "type": "string",
+          "format": "date"
+         },
+         "market": {
+          "type": "string",
+          "default": "cn"
+         }
+        },
+        "additionalProperties": false,
+        "required": [
+         "start_date",
+         "end_date"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "日期列表（ISO 8601，按日）。sessions within [start_date, end_date]; CalendarCoverageError outside the confirmed range",
+      "headers": {
+       "X-Quota-Used-Bytes": {
+        "$ref": "#/components/headers/QuotaUsed"
+       },
+       "X-Quota-Limit-Bytes": {
+        "$ref": "#/components/headers/QuotaLimit"
+       },
+       "X-Libfinance-Clamped": {
+        "$ref": "#/components/headers/Clamped"
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "format": "date-time"
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "参数错误（缺少必填参数、类型不对、未知代码等）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "权限不足（档位不够，或该 IP 被封禁）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "没有这个函数",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "406": {
+      "description": "Accept 不含服务端能给的格式",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "413": {
+      "description": "请求体过大，或应答超过单次上限 / json_max_rows（改用 Arrow）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "415": {
+      "description": "请求体不是 JSON（要带 Content-Type: application/json）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "限流（rps）或今日字节额度用尽",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      },
+      "headers": {
+       "Retry-After": {
+        "$ref": "#/components/headers/RetryAfter"
+       }
+      }
+     },
+     "503": {
+      "description": "该能力暂不可用（数据未就绪、服务端没接行情等）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "服务端内部错误",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-libfinance-returns": "datetime_index"
+   }
+  },
+  "/v1/get_previous_trading_date": {
+   "post": {
+    "operationId": "get_previous_trading_date",
+    "summary": "the n-th session strictly before date, as an ISO day",
+    "tags": [
+     "service"
+    ],
+    "requestBody": {
+     "required": false,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "date": {
+          "type": "string",
+          "format": "date"
+         },
+         "n": {
+          "type": "integer",
+          "default": 1
+         },
+         "market": {
+          "type": "string",
+          "default": "cn"
+         }
+        },
+        "additionalProperties": false,
+        "required": [
+         "date"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "JSON 值。the n-th session strictly before date, as an ISO day",
+      "headers": {
+       "X-Quota-Used-Bytes": {
+        "$ref": "#/components/headers/QuotaUsed"
+       },
+       "X-Quota-Limit-Bytes": {
+        "$ref": "#/components/headers/QuotaLimit"
+       },
+       "X-Libfinance-Clamped": {
+        "$ref": "#/components/headers/Clamped"
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "400": {
+      "description": "参数错误（缺少必填参数、类型不对、未知代码等）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "权限不足（档位不够，或该 IP 被封禁）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "没有这个函数",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "406": {
+      "description": "Accept 不含服务端能给的格式",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "413": {
+      "description": "请求体过大，或应答超过单次上限 / json_max_rows（改用 Arrow）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "415": {
+      "description": "请求体不是 JSON（要带 Content-Type: application/json）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "限流（rps）或今日字节额度用尽",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      },
+      "headers": {
+       "Retry-After": {
+        "$ref": "#/components/headers/RetryAfter"
+       }
+      }
+     },
+     "503": {
+      "description": "该能力暂不可用（数据未就绪、服务端没接行情等）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "服务端内部错误",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-libfinance-returns": "raw"
+   }
+  },
+  "/v1/get_next_trading_date": {
+   "post": {
+    "operationId": "get_next_trading_date",
+    "summary": "the n-th session strictly after date, as an ISO day",
+    "tags": [
+     "service"
+    ],
+    "requestBody": {
+     "required": false,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "date": {
+          "type": "string",
+          "format": "date"
+         },
+         "n": {
+          "type": "integer",
+          "default": 1
+         },
+         "market": {
+          "type": "string",
+          "default": "cn"
+         }
+        },
+        "additionalProperties": false,
+        "required": [
+         "date"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "JSON 值。the n-th session strictly after date, as an ISO day",
+      "headers": {
+       "X-Quota-Used-Bytes": {
+        "$ref": "#/components/headers/QuotaUsed"
+       },
+       "X-Quota-Limit-Bytes": {
+        "$ref": "#/components/headers/QuotaLimit"
+       },
+       "X-Libfinance-Clamped": {
+        "$ref": "#/components/headers/Clamped"
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "400": {
+      "description": "参数错误（缺少必填参数、类型不对、未知代码等）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "权限不足（档位不够，或该 IP 被封禁）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "没有这个函数",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "406": {
+      "description": "Accept 不含服务端能给的格式",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "413": {
+      "description": "请求体过大，或应答超过单次上限 / json_max_rows（改用 Arrow）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "415": {
+      "description": "请求体不是 JSON（要带 Content-Type: application/json）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "限流（rps）或今日字节额度用尽",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      },
+      "headers": {
+       "Retry-After": {
+        "$ref": "#/components/headers/RetryAfter"
+       }
+      }
+     },
+     "503": {
+      "description": "该能力暂不可用（数据未就绪、服务端没接行情等）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "服务端内部错误",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-libfinance-returns": "raw"
+   }
+  },
+  "/v1/is_trading_date": {
+   "post": {
+    "operationId": "is_trading_date",
+    "summary": "true on a session",
+    "tags": [
+     "service"
+    ],
+    "requestBody": {
+     "required": false,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "date": {
+          "type": "string",
+          "format": "date"
+         },
+         "market": {
+          "type": "string",
+          "default": "cn"
+         }
+        },
+        "additionalProperties": false,
+        "required": [
+         "date"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "JSON 值。true on a session",
+      "headers": {
+       "X-Quota-Used-Bytes": {
+        "$ref": "#/components/headers/QuotaUsed"
+       },
+       "X-Quota-Limit-Bytes": {
+        "$ref": "#/components/headers/QuotaLimit"
+       },
+       "X-Libfinance-Clamped": {
+        "$ref": "#/components/headers/Clamped"
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "400": {
+      "description": "参数错误（缺少必填参数、类型不对、未知代码等）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "权限不足（档位不够，或该 IP 被封禁）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "没有这个函数",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "406": {
+      "description": "Accept 不含服务端能给的格式",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "413": {
+      "description": "请求体过大，或应答超过单次上限 / json_max_rows（改用 Arrow）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "415": {
+      "description": "请求体不是 JSON（要带 Content-Type: application/json）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "限流（rps）或今日字节额度用尽",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      },
+      "headers": {
+       "Retry-After": {
+        "$ref": "#/components/headers/RetryAfter"
+       }
+      }
+     },
+     "503": {
+      "description": "该能力暂不可用（数据未就绪、服务端没接行情等）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "服务端内部错误",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-libfinance-returns": "raw"
+   }
+  },
+  "/v1/get_n_trading_dates_until": {
+   "post": {
+    "operationId": "get_n_trading_dates_until",
+    "summary": "the last n sessions up to date (fewer at the start of history)",
+    "tags": [
+     "service"
+    ],
+    "requestBody": {
+     "required": false,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "date": {
+          "type": "string",
+          "format": "date"
+         },
+         "n": {
+          "type": "integer"
+         },
+         "market": {
+          "type": "string",
+          "default": "cn"
+         }
+        },
+        "additionalProperties": false,
+        "required": [
+         "date",
+         "n"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "日期列表（ISO 8601，按日）。the last n sessions up to date (fewer at the start of history)",
+      "headers": {
+       "X-Quota-Used-Bytes": {
+        "$ref": "#/components/headers/QuotaUsed"
+       },
+       "X-Quota-Limit-Bytes": {
+        "$ref": "#/components/headers/QuotaLimit"
+       },
+       "X-Libfinance-Clamped": {
+        "$ref": "#/components/headers/Clamped"
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "format": "date-time"
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "参数错误（缺少必填参数、类型不对、未知代码等）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "权限不足（档位不够，或该 IP 被封禁）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "没有这个函数",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "406": {
+      "description": "Accept 不含服务端能给的格式",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "413": {
+      "description": "请求体过大，或应答超过单次上限 / json_max_rows（改用 Arrow）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "415": {
+      "description": "请求体不是 JSON（要带 Content-Type: application/json）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "限流（rps）或今日字节额度用尽",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      },
+      "headers": {
+       "Retry-After": {
+        "$ref": "#/components/headers/RetryAfter"
+       }
+      }
+     },
+     "503": {
+      "description": "该能力暂不可用（数据未就绪、服务端没接行情等）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "服务端内部错误",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-libfinance-returns": "datetime_index"
+   }
+  },
+  "/v1/count_trading_dates": {
+   "post": {
+    "operationId": "count_trading_dates",
+    "summary": "sessions within [start_date, end_date]",
+    "tags": [
+     "service"
+    ],
+    "requestBody": {
+     "required": false,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "start_date": {
+          "type": "string",
+          "format": "date"
+         },
+         "end_date": {
+          "type": "string",
+          "format": "date"
+         },
+         "market": {
+          "type": "string",
+          "default": "cn"
+         }
+        },
+        "additionalProperties": false,
+        "required": [
+         "start_date",
+         "end_date"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "JSON 值。sessions within [start_date, end_date]",
+      "headers": {
+       "X-Quota-Used-Bytes": {
+        "$ref": "#/components/headers/QuotaUsed"
+       },
+       "X-Quota-Limit-Bytes": {
+        "$ref": "#/components/headers/QuotaLimit"
+       },
+       "X-Libfinance-Clamped": {
+        "$ref": "#/components/headers/Clamped"
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "400": {
+      "description": "参数错误（缺少必填参数、类型不对、未知代码等）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "权限不足（档位不够，或该 IP 被封禁）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "没有这个函数",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "406": {
+      "description": "Accept 不含服务端能给的格式",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "413": {
+      "description": "请求体过大，或应答超过单次上限 / json_max_rows（改用 Arrow）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "415": {
+      "description": "请求体不是 JSON（要带 Content-Type: application/json）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "限流（rps）或今日字节额度用尽",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      },
+      "headers": {
+       "Retry-After": {
+        "$ref": "#/components/headers/RetryAfter"
+       }
+      }
+     },
+     "503": {
+      "description": "该能力暂不可用（数据未就绪、服务端没接行情等）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "服务端内部错误",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-libfinance-returns": "raw"
    }
   },
   "/v1/all_instruments": {
@@ -1186,6 +2269,149 @@
     },
     "x-libfinance-returns": "dataframe",
     "x-libfinance-target": "daybar.get_price"
+   }
+  },
+  "/v1/get_price_coverage": {
+   "post": {
+    "operationId": "get_price_coverage",
+    "summary": "{type: {venue: {start, end, raw_end, adjust_cutoff?}}}: daybar coverage, stock end capped by the ex-factor cutoff",
+    "tags": [
+     "service"
+    ],
+    "requestBody": {
+     "required": false,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "market": {
+          "type": "string",
+          "default": "cn"
+         }
+        },
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "JSON 值。{type: {venue: {start, end, raw_end, adjust_cutoff?}}}: daybar coverage, stock end capped by the ex-factor cutoff",
+      "headers": {
+       "X-Quota-Used-Bytes": {
+        "$ref": "#/components/headers/QuotaUsed"
+       },
+       "X-Quota-Limit-Bytes": {
+        "$ref": "#/components/headers/QuotaLimit"
+       },
+       "X-Libfinance-Clamped": {
+        "$ref": "#/components/headers/Clamped"
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "400": {
+      "description": "参数错误（缺少必填参数、类型不对、未知代码等）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "权限不足（档位不够，或该 IP 被封禁）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "没有这个函数",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "406": {
+      "description": "Accept 不含服务端能给的格式",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "413": {
+      "description": "请求体过大，或应答超过单次上限 / json_max_rows（改用 Arrow）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "415": {
+      "description": "请求体不是 JSON（要带 Content-Type: application/json）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "限流（rps）或今日字节额度用尽",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      },
+      "headers": {
+       "Retry-After": {
+        "$ref": "#/components/headers/RetryAfter"
+       }
+      }
+     },
+     "503": {
+      "description": "该能力暂不可用（数据未就绪、服务端没接行情等）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "服务端内部错误",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-libfinance-returns": "raw"
    }
   },
   "/v1/daybar.coverage": {

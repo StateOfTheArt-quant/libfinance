@@ -16,7 +16,6 @@ Json arguments(const Codes& order_book_ids, const std::optional<DateLike>& start
                const std::optional<DateLike>& end_date, const Codes& fields, const std::optional<DateLike>& as_of) {
   const Json ids = detail::order_book_ids(order_book_ids);
   const Json start = detail::iso_or_null(start_date), end = detail::iso_or_null(end_date);
-  detail::check_date_range(start, end);
   return {{"order_book_ids", ids},
           {"start_date", start},
           {"end_date", end},

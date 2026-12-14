@@ -131,6 +131,12 @@ Anonymous callers (every HTTP caller), per IP: 25 requests/s with bursts of 200 
 * **Bytes are counted on the server's Arrow (zstd) size whatever format you ask for.**
 * Every successful answer carries ``X-Quota-Used-Bytes`` and ``X-Quota-Limit-Bytes``.
 * ``X-Libfinance-Clamped`` (e.g. ``clamp_date_window start_date=2025-12-11``) says a tier limit narrowed the arguments.
+* ``X-Libfinance-Notice`` (one header per notice, UTF-8 percent-encoded: ``decodeURIComponent``) is what the
+  server says about the answer: a tier limit in words, codes that are not known, an ``end_date`` beyond
+  coverage. The Python and C++ clients raise the same text as warnings, so the answers match.
+* ``X-Libfinance-Data-Version`` names the data release the answer comes from: cache by it.
+* Every function's checks, row order and number types are the server's: HTTP, Python, C++ and TypeScript get the
+  same table, the same errors and the same notices for the same arguments.
 * A ban applies to HTTP and WebSocket alike.
 * **CORS**: any page may call (the request's Origin is echoed); all response headers are exposed to scripts.
 

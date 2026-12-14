@@ -49,6 +49,13 @@ Json cell(const arrow::Array& array, int64_t row) {
       return Date::from_days(static_cast<const arrow::Date32Array&>(array).Value(row)).iso();
     case arrow::Type::TIMESTAMP:
       return Date::from_days(static_cast<int32_t>(days_of(static_cast<const arrow::TimestampArray&>(array), row))).iso();
+    case arrow::Type::LIST: {  // a list cell (quality_flags) as a JSON list of its values
+      const auto& list = static_cast<const arrow::ListArray&>(array);
+      const auto values = list.value_slice(row);
+      Json out = Json::array();
+      for (int64_t i = 0; i < values->length(); ++i) out.push_back(cell(*values, i));
+      return out;
+    }
     default: {
       auto scalar = array.GetScalar(row);
       return scalar.ok() ? Json((*scalar)->ToString()) : Json();

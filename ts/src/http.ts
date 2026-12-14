@@ -46,6 +46,10 @@ export interface CallResult<T> {
   quota: Quota | null;
   /** Set when the caller's level changed the arguments, e.g. "clamp_date_window start_date=2025-12-11". */
   clamped: string | null;
+  /** What the server says about this answer (a tier limit in words, unknown codes...): X-Libfinance-Notice. */
+  notices: string[];
+  /** The data release the answer comes from (X-Libfinance-Data-Version). */
+  dataVersion: string | null;
   status: number;
 }
 
@@ -95,6 +99,15 @@ function numberHeader(headers: Headers, name: string): number | null {
   if (v === null || v === "") return null;
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
+}
+
+/** X-Libfinance-Notice: one header per notice, percent-encoded (commas too), so the joined value splits on ",". */
+function noticesOf(headers: Headers): string[] {
+  const joined = headers.get("x-libfinance-notice");
+  if (!joined) return [];
+  return joined.split(",").map((part) => part.trim()).filter(Boolean).map((part) => {
+    try { return decodeURIComponent(part); } catch { return part; }
+  });
 }
 
 export class HttpClient {
@@ -159,6 +172,8 @@ export class HttpClient {
       data,
       quota: used === null ? null : { usedBytes: used, limitBytes: limit ?? 0 },
       clamped: resp.headers.get("x-libfinance-clamped"),
+      notices: noticesOf(resp.headers),
+      dataVersion: resp.headers.get("x-libfinance-data-version"),
       status: resp.status,
     };
   }

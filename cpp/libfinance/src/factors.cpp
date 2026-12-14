@@ -11,11 +11,6 @@ Table get_factor_exposure(const Codes& order_book_ids, const Codes& factor_names
                           const DateLike& end_date, const Codes& universe) {
   const std::vector<std::string> ids = detail::order_book_ids(order_book_ids);
   const std::vector<std::string> names = detail::list_of(factor_names, "factor_names");
-  if (names.empty()) throw std::invalid_argument("factor_names: at least one factor name expected");
-  if (end_date.date() < start_date.date())
-    throw std::invalid_argument("start_date " + start_date.iso() + " is after end_date " + end_date.iso());
-  detail::warn_if_clamped("get_factor_exposure", start_date.iso());
-  detail::warn_if_truncated("get_factor_exposure", ids.size());
   return detail::call_table("get_factor_exposure", {{"order_book_ids", ids},
                                                     {"factor_names", names},
                                                     {"start_date", start_date.iso()},

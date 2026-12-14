@@ -1,7 +1,12 @@
-"""Conformance: the Python and C++ clients give the same answers, against the same server.
+"""Conformance: the Python client, the C++ client and plain HTTP give the same answers, against the same server.
 
     LIBFINANCE_HOST=127.0.0.1 LIBFINANCE_PORT=8080 \
-        python contract/conformance/run.py --call cpp/build/tools/libfinance-call [--only get_price]
+        python contract/conformance/run.py [--call cpp/build/tools/libfinance-call] [--http http://127.0.0.1:8081] \
+            [--only get_price]
+
+The Python answer is the reference (what a TCP user gets). --http posts the same arguments to /v1/<function>
+and must give the same table, values, error and notices (the X-Libfinance-Notice headers) -- HTTP and TCP
+answer alike only when the function itself, not the client, does the work.
 
 Every case calls one contract function through both clients -- python/ in-process, cpp/ through
 libfinance-call -- and compares the answers after putting both in one form: tables as columns +
@@ -142,6 +147,8 @@ def plain(value):
 
     if value is None:
         return None
+    if isinstance(value, str):
+        return http_plain(value)  # an ISO timestamp string as its day, as on the other sides
     if isinstance(value, float) and math.isnan(value):
         return None
     if value is pd.NaT:
@@ -150,6 +157,8 @@ def plain(value):
         return pd.Timestamp(value).strftime("%Y-%m-%d")
     if isinstance(value, np.generic):
         return plain(value.item())
+    if isinstance(value, np.ndarray):
+        return [plain(v) for v in value.tolist()]
     if isinstance(value, dict):
         return {str(k): plain(v) for k, v in value.items()}
     if isinstance(value, (list, tuple)):
@@ -209,8 +218,8 @@ def python_side(name, args):
         except Exception as error:  # noqa: BLE001
             kind = type(error).__name__
             message = str(error)
-            if kind == "RpcError":
-                kind, message = (error.kind or "RpcError"), error.message
+            if hasattr(error, "kind") and hasattr(error, "message"):  # RpcError and its subclasses: the server's kind
+                kind, message = (error.kind or kind), error.message
             answer = ("error", (ERROR_KINDS.get(kind, kind), message.rstrip()))
     # libfinance's own warnings are UserWarnings; pandas' FutureWarnings and the like are not ours
     return answer, [str(w.message) for w in caught if w.category is UserWarning]
@@ -227,19 +236,87 @@ def cpp_side(call, name, args):
             return ("crash", done.returncode), warned
         kind, _, message = error.partition(": ")
         return ("error", (kind, message)), warned
-    return ("ok", by_column(json.loads(done.stdout))), warned
+    return ("ok", by_column(http_plain(json.loads(done.stdout)))), warned
+
+
+#: plain() writes every timestamp as its day; HTTP's ISO timestamps are compared the same way
+_ISO_DAY = __import__("re").compile(r"^(\d{4}-\d{2}-\d{2})(?:[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?)?$")
+
+
+def http_plain(value):
+    """An HTTP JSON value in the form plain() gives: midnight timestamps and days as ISO days."""
+    if isinstance(value, str):
+        m = _ISO_DAY.match(value)
+        return m.group(1) if m else value
+    if isinstance(value, float) and math.isnan(value):
+        return None
+    if isinstance(value, dict):
+        if set(value) == {"columns", "rows"}:
+            return {"columns": [str(c) for c in value["columns"]],
+                    "rows": [[http_plain(v) for v in row] for row in value["rows"]]}
+        return {str(k): http_plain(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [http_plain(v) for v in value]
+    return value
+
+
+def present(name, value, contract):
+    """What the clients do to the wire answer for their users (contract functions[].present): column renames,
+    a list of records as a table, one instrument as a list (C++ and the comparison always use lists)."""
+    rules = next((f.get("present") or {} for f in contract["functions"] if f["name"] == name), {})
+    if isinstance(value, dict) and "columns" in value and rules.get("rename"):
+        value = dict(value, columns=[rules["rename"].get(c, c) for c in value["columns"]])
+    if rules.get("records") and isinstance(value, list):
+        columns = rules["records"]
+        value = {"columns": columns, "rows": [[item.get(c) for c in columns] for item in value]}
+    if name == "instruments" and isinstance(value, dict) and "order_book_id" in value:
+        value = [value]
+    return value
+
+
+def http_side(base, name, args, cafile=None, contract=None):
+    import ssl
+    import urllib.error
+    import urllib.request
+
+    body = json.dumps(args).encode()
+    request = urllib.request.Request(base.rstrip("/") + "/v1/" + name, data=body, method="POST",
+                                     headers={"Content-Type": "application/json", "Accept": "application/json"})
+    context = ssl.create_default_context(cafile=cafile) if base.startswith("https") else None
+    try:
+        with urllib.request.urlopen(request, timeout=120, context=context) as response:
+            notices = response.headers.get_all("X-Libfinance-Notice") or []
+            answer = ("ok", by_column(present(name, http_plain(json.loads(response.read())), contract or {"functions": []})))
+    except urllib.error.HTTPError as error:
+        notices = error.headers.get_all("X-Libfinance-Notice") or []
+        try:
+            payload = json.loads(error.read())
+        except ValueError:
+            payload = {}
+        answer = ("error", (payload.get("kind") or "HTTP{}".format(error.code), str(payload.get("message", "")).rstrip()))
+    return answer, [__import__("urllib.parse").parse.unquote(n) for n in notices]
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--call", required=True, help="cpp/build/tools/libfinance-call")
+    parser.add_argument("--call", help="cpp/build/tools/libfinance-call (the C++ side)")
+    parser.add_argument("--http", help="base URL of the same server's HTTP port (the HTTP side)")
+    parser.add_argument("--cafile", help="CA for a self-signed HTTPS server")
     parser.add_argument("--only", help="run the cases of one function")
     opts = parser.parse_args()
 
     contract = json.loads((ROOT / "contract" / "contract.json").read_text())
     declared = {entry["name"] for entry in contract["functions"]}
-    implemented = set(subprocess.run([opts.call, "--list"], capture_output=True, text=True).stdout.split())
+    if not (opts.call or opts.http):
+        parser.error("give --call, --http or both")
+    sides = []
+    if opts.call:
+        sides.append(("c++", lambda name, args: cpp_side(opts.call, name, args)))
+    if opts.http:
+        sides.append(("http", lambda name, args: http_side(opts.http, name, args, opts.cafile, contract)))
     failures = 0
+    implemented = (set(subprocess.run([opts.call, "--list"], capture_output=True, text=True).stdout.split())
+                   if opts.call else declared)
     if implemented != declared:
         failures += 1
         print("DIFF  C++ functions vs contract: missing {}, extra {}".format(
@@ -251,16 +328,20 @@ def main():
     for name, args in CASES:
         if opts.only and name != opts.only:
             continue
-        (want, want_warned), (got, got_warned) = python_side(name, args), cpp_side(opts.call, name, args)
-        agree = same(list(want), list(got)) and sorted(want_warned) == sorted(got_warned)
-        failures += not agree
+        want, want_warned = python_side(name, args)
+        answers = [(label, *side(name, args)) for label, side in sides]
+        differing = [(label, got, got_warned) for label, got, got_warned in answers
+                     if not (same(list(want), list(got)) and sorted(want_warned) == sorted(got_warned))]
+        failures += bool(differing)
         columns = list(want[1].values()) if want[0] == "ok" and isinstance(want[1], dict) else []
         size = len(columns[0]) if columns and isinstance(columns[0], list) else ""
         label = "{}({}) {}".format(name, json.dumps(args, ensure_ascii=False)[:100], size)
-        print("{:<5} {}".format("ok" if agree else "DIFF", label))
-        if not agree:
+        print("{:<5} {}{}".format("ok" if not differing else "DIFF", label,
+                                  "" if not differing else "  [" + ", ".join(d[0] for d in differing) + "]"))
+        if differing:
             print("    python: {} warnings={}".format(str(want)[:400], want_warned))
-            print("    c++:    {} warnings={}".format(str(got)[:400], got_warned))
+            for side_label, got, got_warned in differing:
+                print("    {:<7} {} warnings={}".format(side_label + ":", str(got)[:400], got_warned))
     print("\n{} cases, {} differ".format(len(CASES), failures))
     return 1 if failures else 0
 

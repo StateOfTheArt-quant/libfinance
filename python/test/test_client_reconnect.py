@@ -200,7 +200,7 @@ class LoginServer(ClosingServer):
                     (length,) = struct.unpack("!I", self._recv(sock, 4))
                     meta_and_payload = self._recv(sock, length)
                     request_id = struct.unpack("!I", meta_and_payload[1:5])[0]
-                    request = client_module.decode_payload(meta_and_payload[5], meta_and_payload[6:])
+                    request = client_module.decode_payload(meta_and_payload[5] & ~client_module.FrameFlags.RAW, meta_and_payload[6:])  # RAW on a request: "I read RAW answers"
                     if request["function"] == "login":
                         args = request["args"]
                         self.logins.append(args["username"])

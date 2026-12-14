@@ -199,6 +199,11 @@ HTTP 调用方直接调服务端函数，自己做这类组合。完整清单见
 * 每次成功应答都带 ``X-Quota-Used-Bytes``\ （今日已用）和 ``X-Quota-Limit-Bytes``\ （今日上限）。
 * 档位限制改写了参数时（如把 ``start_date`` 往后挪），应答带 ``X-Libfinance-Clamped``\ ，例如
   ``clamp_date_window start_date=2025-12-11``\ ，说明返回的数据比请求的范围小。
+* ``X-Libfinance-Notice`` 是服务端对这次答复的说明（档位限制的文字说明、不认识的代码、\ ``end_date`` 超出覆盖），
+  一条一个头，UTF-8 百分号编码（用 ``decodeURIComponent`` 解开）。Python 与 C++ 客户端把同样的文字作为警告给出。
+* ``X-Libfinance-Data-Version`` 是答复所用的数据版本，可以按它做缓存。
+* 每个函数的参数检查、行序与数值类型都在服务端：同样的参数，HTTP、Python、C++、TypeScript 拿到同一张表、
+  同一个错误、同样的说明。
 * 封禁对 HTTP 和 WebSocket 同时生效。
 
 **CORS**\ ：任何网页都可以调用（\ ``Access-Control-Allow-Origin`` 回显请求的 Origin），响应头全部对脚本可见。

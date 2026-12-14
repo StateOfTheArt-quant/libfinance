@@ -65,6 +65,13 @@ def _refresh_in_background():
             _refreshing = False
 
 
+def note_data_version(version):
+    """一个答复带来的数据版本（服务端在每个答复的 meta 里给出）：当作刚问过，下一次不必再 ping。"""
+    global _version, _version_checked_at
+    with _lock:
+        _version, _version_checked_at = version, time.time()
+
+
 def current_data_version(force=False):
     r"""服务端当前的数据版本；拿不到时返回 None。
 

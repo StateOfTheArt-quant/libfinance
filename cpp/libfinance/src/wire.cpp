@@ -1,5 +1,7 @@
 #include "wire.hpp"
 
+#include "internal.hpp"
+
 #include <netdb.h>
 #include <netinet/in.h>
 #include <netinet/tcp.h>
@@ -22,6 +24,9 @@ namespace {
 
 constexpr uint8_t kRequest = 0x01, kResponse = 0x02, kPing = 0x03, kPong = 0x04;
 constexpr uint8_t kLz4 = 0x01;
+//: Request: this client reads RAW answers. Response: [u32 header_len][msgpack header][the bytes as they are],
+//: the bytes being result.data (Arrow IPC the server compressed already): no lz4, no msgpack bin.
+constexpr uint8_t kRaw = 0x02;
 constexpr size_t kMetaSize = 6;                       // type(1) + request_id(4) + flags(1)
 constexpr uint32_t kMaxBody = 2u * 1024 * 1024 * 1024 - 1;  // guards against a corrupt length only
 //: While an answer is arriving, an unsolicited PONG at least this often (Python: KEEPALIVE_INTERVAL).
@@ -217,7 +222,7 @@ Json Connection::exchange(const std::string& function, const Json& args) {
   try {
     const uint32_t id = ++next_id_;
     const std::vector<uint8_t> packed = Json::to_msgpack(Json{{"function", function}, {"args", args}});
-    send_frame(kRequest, id, kLz4, lz4_compress(std::string(packed.begin(), packed.end())));
+    send_frame(kRequest, id, kLz4 | kRaw, lz4_compress(std::string(packed.begin(), packed.end())));
     for (;;) {
       uint8_t type = 0, flags = 0;
       uint32_t request_id = 0;
@@ -228,13 +233,34 @@ Json Connection::exchange(const std::string& function, const Json& args) {
         continue;
       }
       if (type != kResponse || request_id != id) continue;  // a PONG, or an answer nobody waits for
-      const std::string raw = (flags & kLz4) ? lz4_decompress(payload) : payload;
-      Json envelope = Json::from_msgpack(raw);
+      Json envelope;
+      if (flags & kRaw) {
+        if (payload.size() < 4) throw TransportError(kProtocolError, "RAW frame shorter than its header length");
+        const uint32_t header_len = get_u32(reinterpret_cast<const unsigned char*>(payload.data()));
+        if (4ull + header_len > payload.size()) throw TransportError(kProtocolError, "RAW frame header past its end");
+        envelope = Json::from_msgpack(payload.begin() + 4, payload.begin() + 4 + header_len);
+        if (envelope.is_object() && envelope.contains("result") && envelope["result"].is_object())
+          envelope["result"]["data"] =
+              Json::binary(std::vector<uint8_t>(payload.begin() + 4 + header_len, payload.end()));
+      } else {
+        envelope = Json::from_msgpack((flags & kLz4) ? lz4_decompress(payload) : payload);
+      }
       if (!envelope.is_object()) return envelope;
+      // what the server says about this answer (a tier's limit changed an argument, an unknown code...)
+      if (envelope.contains("meta") && envelope["meta"].is_object()) {
+        const Json version = envelope["meta"].value("data_version", Json());
+        if (version.is_string()) detail::note_data_version(version.get<std::string>());
+        const Json notices = envelope["meta"].value("notices", Json::array());
+        if (notices.is_array())
+          for (const Json& notice : notices)
+            if (notice.is_string()) detail::warn(notice.get<std::string>());
+      }
       if (envelope.value("status", "") == "error") {
-        const Json message = envelope.value("message", Json("unknown error"));
-        throw RpcError(envelope.value("code", -1), message.is_string() ? message.get<std::string>() : message.dump(),
-                       envelope.value("kind", Json()).is_string() ? envelope["kind"].get<std::string>() : "");
+        const Json message_value = envelope.value("message", Json("unknown error"));
+        const std::string message = message_value.is_string() ? message_value.get<std::string>() : message_value.dump();
+        const std::string kind = envelope.value("kind", Json()).is_string() ? envelope["kind"].get<std::string>() : "";
+        if (kind == "CalendarCoverageError") throw CalendarCoverageError(message);
+        throw RpcError(envelope.value("code", -1), message, kind);
       }
       return envelope.contains("result") ? envelope["result"] : envelope;
     }

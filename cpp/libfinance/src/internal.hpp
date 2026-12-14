@@ -26,12 +26,6 @@ Table call_table(const std::string& function, const Json& args);
 Table decimals_to_float64(const Table& table);
 //: warnings.warn(message).
 void warn(const std::string& message);
-//: `limits_for`: this caller's limits on a function (describe_capabilities); {} when unknown.
-Json limits_for(const std::string& api_name);
-//: `warn_if_clamped`: say so when the caller's tier will pull start_date up to its boundary.
-void warn_if_clamped(const std::string& api_name, const std::string& start_date);
-//: `warn_if_truncated`: say so when the caller's tier keeps only the first max_count codes.
-void warn_if_truncated(const std::string& api_name, std::size_t count);
 
 // ---------------------------------------------------------------- arguments
 
@@ -42,7 +36,7 @@ Json iso_or_null(const std::optional<DateLike>& value);
 Json text_or_null(const std::optional<std::string>& value);
 //: A list argument, or null when none was given.
 Json list_or_null(const Codes& values, const std::string& name);
-//: "at least one order book id expected" when empty.
+//: The codes as a list (the server refuses an empty one).
 std::vector<std::string> order_book_ids(const Codes& values);
 //: check_items_in_container: every item one of `allowed`.
 //: `container` is how the message names the allowed values (Python prints its list or tuple).
@@ -50,8 +44,6 @@ void check_items_in(const std::vector<std::string>& items, const std::vector<std
                     const std::string& name, const std::string& container = "");
 //: A codes argument as Python passes it on untouched: one string, a list, or null.
 Json as_given(const Codes& values);
-//: "invalid date range: ['a', 'b']" when start is after end (both given).
-void check_date_range(const Json& start, const Json& end);
 //: Python's repr of a list of strings: ['a', 'b'].
 std::string py_list(const std::vector<std::string>& values);
 
@@ -67,6 +59,8 @@ Table column_first(const Table& table, const std::string& name);
 //: The server's data version (ping's data_version), asked at most every 2 s; nullopt when the
 //: server does not report one (then caches fall back to a 5 minute TTL).
 std::optional<std::string> current_data_version();
+//: A data version an answer carried (every answer's meta has it): taken as just asked.
+void note_data_version(const std::string& version);
 
 //: Values cached by the server's data version: a change of version drops them, an unknown version
 //: keeps them 5 minutes (Python's versioned_cache).
