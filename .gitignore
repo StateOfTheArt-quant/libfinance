@@ -227,3 +227,7 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+
+# TypeScript SDK
+ts/node_modules/
+ts/dist/

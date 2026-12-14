@@ -248,6 +248,7 @@ code runs fine and your numbers are wrong.
     reference/theme_meta
     reference/financial_dictionary
     reference/errors
+    reference/http_api
 
 .. toctree::
     :maxdepth: 1

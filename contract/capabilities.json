@@ -1,0 +1,1366 @@
+{
+ "capabilities": [
+  {
+   "limits": {},
+   "name": "allotment.dataset_info",
+   "namespace": "allotment",
+   "params": [
+    {
+     "default": null,
+     "name": "market",
+     "required": false
+    }
+   ],
+   "returns": "raw",
+   "summary": "获取 release 的版本与覆盖范围。省略 market 为聚合包，给了为那个市场的 release。"
+  },
+  {
+   "limits": {},
+   "name": "allotment.get_allotments",
+   "namespace": "allotment",
+   "params": [
+    {
+     "name": "order_book_ids",
+     "required": true
+    },
+    {
+     "default": null,
+     "name": "start_date",
+     "required": false
+    },
+    {
+     "default": null,
+     "name": "end_date",
+     "required": false
+    },
+    {
+     "default": null,
+     "name": "fields",
+     "required": false
+    },
+    {
+     "default": null,
+     "name": "as_of",
+     "required": false
+    }
+   ],
+   "returns": "dataframe",
+   "summary": "获取一批 A 股证券在区间内的配股事件。"
+  },
+  {
+   "limits": {},
+   "name": "calendar.count_trading_dates",
+   "namespace": "calendar",
+   "params": [
+    {
+     "name": "start_date",
+     "required": true
+    },
+    {
+     "name": "end_date",
+     "required": true
+    },
+    {
+     "name": "market",
+     "required": true
+    }
+   ],
+   "returns": "raw",
+   "summary": "统计区间内的交易日数量（不构造列表）。"
+  },
+  {
+   "limits": {},
+   "name": "calendar.coverage",
+   "namespace": "calendar",
+   "params": [
+    {
+     "name": "market",
+     "required": true
+    }
+   ],
+   "returns": "raw",
+   "summary": "获取日历的**权威区间**：本 release 确认过的第一个与最后一个自然日。"
+  },
+  {
+   "limits": {},
+   "name": "calendar.dataset_info",
+   "namespace": "calendar",
+   "params": [
+    {
+     "default": null,
+     "name": "market",
+     "required": false
+    }
+   ],
+   "returns": "raw",
+   "summary": "获取 release 的版本与覆盖范围。省略 market 为聚合包，给了为那个市场的 release。"
+  },
+  {
+   "limits": {},
+   "name": "calendar.get_n_trading_dates_until",
+   "namespace": "calendar",
+   "params": [
+    {
+     "name": "date",
+     "required": true
+    },
+    {
+     "name": "n",
+     "required": true
+    },
+    {
+     "name": "market",
+     "required": true
+    }
+   ],
+   "returns": "datetime_index",
+   "summary": "获取截至指定日期（含）的最后 n 个交易日。"
+  },
+  {
+   "limits": {},
+   "name": "calendar.get_next_trading_date",
+   "namespace": "calendar",
+   "params": [
+    {
+     "name": "date",
+     "required": true
+    },
+    {
+     "default": 1,
+     "name": "n",
+     "required": false
+    },
+    {
+     "name": "market",
+     "required": true
+    }
+   ],
+   "returns": "raw",
+   "summary": "获取指定日期之后第 n 个交易日（ISO 日期字符串）。"
+  },
+  {
+   "limits": {},
+   "name": "calendar.get_previous_trading_date",
+   "namespace": "calendar",
+   "params": [
+    {
+     "name": "date",
+     "required": true
+    },
+    {
+     "default": 1,
+     "name": "n",
+     "required": false
+    },
+    {
+     "name": "market",
+     "required": true
+    }
+   ],
+   "returns": "raw",
+   "summary": "获取指定日期之前第 n 个交易日（ISO 日期字符串）。"
+  },
+  {
+   "limits": {},
+   "name": "calendar.get_trading_calendar",
+   "namespace": "calendar",
+   "params": [
+    {
+     "name": "market",
+     "required": true
+    }
+   ],
+   "returns": "datetime_index",
+   "summary": "获取全部交易日。"
+  },
+  {
+   "limits": {},
+   "name": "calendar.get_trading_dates",
+   "namespace": "calendar",
+   "params": [
+    {
+     "name": "start_date",
+     "required": true
+    },
+    {
+     "name": "end_date",
+     "required": true
+    },
+    {
+     "name": "market",
+     "required": true
+    }
+   ],
+   "returns": "datetime_index",
+   "summary": "获取区间内的全部交易日。"
+  },
+  {
+   "limits": {},
+   "name": "calendar.is_trading_date",
+   "namespace": "calendar",
+   "params": [
+    {
+     "name": "date",
+     "required": true
+    },
+    {
+     "name": "market",
+     "required": true
+    }
+   ],
+   "returns": "raw",
+   "summary": "判断指定日期是否为交易日。"
+  },
+  {
+   "limits": {},
+   "name": "daybar.coverage",
+   "namespace": "daybar",
+   "params": [
+    {
+     "default": null,
+     "name": "type",
+     "required": false
+    }
+   ],
+   "returns": "raw",
+   "summary": "获取行情的覆盖区间：{type: {market: {场所: {coverage_start, coverage_end, ...}}}}；给出 type（stock / index）只取该类型。"
+  },
+  {
+   "limits": {},
+   "name": "daybar.dataset_info",
+   "namespace": "daybar",
+   "params": [
+    {
+     "default": null,
+     "name": "type",
+     "required": false
+    }
+   ],
+   "returns": "raw",
+   "summary": "获取 daybar 聚合索引的 manifest；给出 type（stock / index）为该类型数据族聚合包的 manifest。"
+  },
+  {
+   "limits": {},
+   "name": "daybar.get_price",
+   "namespace": "daybar",
+   "params": [
+    {
+     "name": "order_book_ids",
+     "required": true
+    },
+    {
+     "name": "start_date",
+     "required": true
+    },
+    {
+     "name": "end_date",
+     "required": true
+    },
+    {
+     "default": "1d",
+     "name": "frequency",
+     "required": false
+    },
+    {
+     "default": null,
+     "name": "fields",
+     "required": false
+    },
+    {
+     "default": false,
+     "name": "skip_suspended",
+     "required": false
+    },
+    {
+     "default": true,
+     "name": "include_now",
+     "required": false
+    },
+    {
+     "default": "pre",
+     "name": "adjust_type",
+     "required": false
+    },
+    {
+     "default": null,
+     "name": "adjust_orig",
+     "required": false
+    }
+   ],
+   "returns": "dataframe",
+   "summary": "获取股票与指数的日线；股票按 adjust_type 复权（pre 前复权 / post 后复权 / none 原始），指数原样返回。"
+  },
+  {
+   "limits": {},
+   "name": "dividend.dataset_info",
+   "namespace": "dividend",
+   "params": [
+    {
+     "default": null,
+     "name": "market",
+     "required": false
+    }
+   ],
+   "returns": "raw",
+   "summary": "获取 release 的版本与覆盖范围。省略 market 为聚合包，给了为那个市场的 release。"
+  },
+  {
+   "limits": {},
+   "name": "dividend.get_dividends",
+   "namespace": "dividend",
+   "params": [
+    {
+     "name": "order_book_ids",
+     "required": true
+    },
+    {
+     "default": null,
+     "name": "start_date",
+     "required": false
+    },
+    {
+     "default": null,
+     "name": "end_date",
+     "required": false
+    },
+    {
+     "default": null,
+     "name": "fields",
+     "required": false
+    },
+    {
+     "default": null,
+     "name": "as_of",
+     "required": false
+    }
+   ],
+   "returns": "dataframe",
+   "summary": "获取一批证券在区间内的分红事件。"
+  },
+  {
+   "limits": {},
+   "name": "exfactor.coverage",
+   "namespace": "exfactor",
+   "params": [
+    {
+     "default": null,
+     "name": "market",
+     "required": false
+    }
+   ],
+   "returns": "raw",
+   "summary": "获取一个市场的 cutoff、口径与排除的事件族；省略 market 为 ``{market: 那一份}``。"
+  },
+  {
+   "limits": {},
+   "name": "exfactor.dataset_info",
+   "namespace": "exfactor",
+   "params": [
+    {
+     "default": null,
+     "name": "market",
+     "required": false
+    }
+   ],
+   "returns": "raw",
+   "summary": "获取 release 的版本与覆盖范围。省略 market 为聚合包，给了为那个市场的 release。"
+  },
+  {
+   "limits": {},
+   "name": "exfactor.get_ex_factor",
+   "namespace": "exfactor",
+   "params": [
+    {
+     "name": "order_book_ids",
+     "required": true
+    },
+    {
+     "default": null,
+     "name": "start_date",
+     "required": false
+    },
+    {
+     "default": null,
+     "name": "end_date",
+     "required": false
+    }
+   ],
+   "returns": "dataframe",
+   "summary": "按 order_book_id 查询单次及累计复权因子；支持跨市场列表，市场由代码本身确定。"
+  },
+  {
+   "limits": {},
+   "name": "factorsdaybar.dataset_info",
+   "namespace": "factorsdaybar",
+   "params": [],
+   "returns": "raw",
+   "summary": "获取 factors-daybar 发布的 manifest（各市场的 store 与 kernel 版本）。"
+  },
+  {
+   "limits": {
+    "force_arg": {
+     "arg_name": "auth_level",
+     "value": 0
+    }
+   },
+   "name": "factorsdaybar.factor_info",
+   "namespace": "factorsdaybar",
+   "params": [
+    {
+     "name": "factor_name",
+     "required": true
+    },
+    {
+     "default": 0,
+     "name": "auth_level",
+     "required": false
+    }
+   ],
+   "returns": "raw",
+   "summary": "获取一个因子的 catalog 条目：全名、说明、类型、lifecycle 等。"
+  },
+  {
+   "limits": {
+    "force_arg": {
+     "arg_name": "auth_level",
+     "value": 0
+    }
+   },
+   "name": "factorsdaybar.get_factor_exposure",
+   "namespace": "factorsdaybar",
+   "params": [
+    {
+     "name": "order_book_ids",
+     "required": true
+    },
+    {
+     "name": "factor_names",
+     "required": true
+    },
+    {
+     "name": "start_date",
+     "required": true
+    },
+    {
+     "name": "end_date",
+     "required": true
+    },
+    {
+     "default": null,
+     "name": "universe",
+     "required": false
+    },
+    {
+     "default": 0,
+     "name": "auth_level",
+     "required": false
+    }
+   ],
+   "returns": "dataframe",
+   "summary": "获取因子暴露：每行一个 (order_book_id, date)，每个因子一列；factor_names 可以是库名或因子全名。"
+  },
+  {
+   "limits": {
+    "force_arg": {
+     "arg_name": "auth_level",
+     "value": 0
+    }
+   },
+   "name": "factorsdaybar.list_factors",
+   "namespace": "factorsdaybar",
+   "params": [
+    {
+     "default": null,
+     "name": "library",
+     "required": false
+    },
+    {
+     "default": 0,
+     "name": "auth_level",
+     "required": false
+    }
+   ],
+   "returns": "raw",
+   "summary": "列出因子全名；给出 library 只列该库。"
+  },
+  {
+   "limits": {
+    "force_arg": {
+     "arg_name": "auth_level",
+     "value": 0
+    }
+   },
+   "name": "factorsdaybar.list_libraries",
+   "namespace": "factorsdaybar",
+   "params": [
+    {
+     "default": 0,
+     "name": "auth_level",
+     "required": false
+    }
+   ],
+   "returns": "raw",
+   "summary": "列出因子库：[{name, version, factors, description}]。"
+  },
+  {
+   "limits": {},
+   "name": "financialmetrics.dataset_info",
+   "namespace": "financialmetrics",
+   "params": [],
+   "returns": "raw",
+   "summary": "获取读取的聚合包版本与各市场水位。"
+  },
+  {
+   "limits": {},
+   "name": "financialmetrics.financial_metrics_catalog",
+   "namespace": "financialmetrics",
+   "params": [],
+   "returns": "raw",
+   "summary": "获取本命名空间可算的字段及其分类 ``{字段: 分类}``。"
+  },
+  {
+   "limits": {},
+   "name": "financialmetrics.formula_version",
+   "namespace": "financialmetrics",
+   "params": [],
+   "returns": "raw",
+   "summary": "获取这套公式的版本号（所有市场相同）。下游据此判断数值口径有没有变。"
+  },
+  {
+   "limits": {},
+   "name": "financialmetrics.get_financial_metrics",
+   "namespace": "financialmetrics",
+   "params": [
+    {
+     "name": "order_book_ids",
+     "required": true
+    },
+    {
+     "name": "fields",
+     "required": true
+    },
+    {
+     "default": null,
+     "name": "start_date",
+     "required": false
+    },
+    {
+     "default": null,
+     "name": "end_date",
+     "required": false
+    }
+   ],
+   "returns": "dataframe",
+   "summary": "获取财务衍生指标（RQData ``get_factor`` 同形），CN 与 US 同一套指标。"
+  },
+  {
+   "limits": {},
+   "name": "financialmetrics.get_turnover_rate",
+   "namespace": "financialmetrics",
+   "params": [
+    {
+     "name": "order_book_ids",
+     "required": true
+    },
+    {
+     "default": null,
+     "name": "start_date",
+     "required": false
+    },
+    {
+     "default": null,
+     "name": "end_date",
+     "required": false
+    }
+   ],
+   "returns": "dataframe",
+   "summary": "获取 CN/US 日频换手率：列 order_book_id、date、turnover_rate（小数，0.01 即 1%），停牌日无行。CN 用 A 股自由流通股本（缺失时 A 股流通股本）；US 用当日在外股数。只给一个日期取那一天，都不给取最近两周内最后一个有行情的交易日。"
+  },
+  {
+   "limits": {},
+   "name": "financialstatement.catalog",
+   "namespace": "financialstatement",
+   "params": [
+    {
+     "default": null,
+     "name": "market",
+     "required": false
+    },
+    {
+     "default": null,
+     "name": "industry",
+     "required": false
+    }
+   ],
+   "returns": "raw",
+   "summary": "获取统一概念目录；可按市场（``cn`` / ``us``）与行业模板（general / bank / insurance / broker）筛选。"
+  },
+  {
+   "limits": {},
+   "name": "financialstatement.dataset_info",
+   "namespace": "financialstatement",
+   "params": [],
+   "returns": "raw",
+   "summary": "获取聚合包版本与各市场的数据水位、时区、记录数。"
+  },
+  {
+   "limits": {},
+   "name": "financialstatement.facts",
+   "namespace": "financialstatement",
+   "params": [
+    {
+     "default": null,
+     "name": "order_book_ids",
+     "required": false
+    },
+    {
+     "default": null,
+     "name": "concepts",
+     "required": false
+    },
+    {
+     "default": null,
+     "name": "start_period",
+     "required": false
+    },
+    {
+     "default": null,
+     "name": "end_period",
+     "required": false
+    },
+    {
+     "default": null,
+     "name": "as_of",
+     "required": false
+    },
+    {
+     "default": true,
+     "name": "latest",
+     "required": false
+    }
+   ],
+   "returns": "dataframe",
+   "summary": "获取规范事实长表（一行一个概念在一个期间的一个版本）。至少指定证券或概念之一。"
+  },
+  {
+   "limits": {},
+   "name": "financialstatement.get_pit_financials_ex",
+   "namespace": "financialstatement",
+   "params": [
+    {
+     "name": "order_book_ids",
+     "required": true
+    },
+    {
+     "name": "fields",
+     "required": true
+    },
+    {
+     "name": "start_quarter",
+     "required": true
+    },
+    {
+     "name": "end_quarter",
+     "required": true
+    },
+    {
+     "default": null,
+     "name": "as_of",
+     "required": false
+    },
+    {
+     "default": "latest",
+     "name": "statements",
+     "required": false
+    }
+   ],
+   "returns": "dataframe",
+   "summary": "获取季度三大报表的 PIT 视图（RQData ``get_pit_financials_ex`` 的形状）。"
+  },
+  {
+   "limits": {},
+   "name": "indexconstituents.dataset_info",
+   "namespace": "indexconstituents",
+   "params": [
+    {
+     "default": null,
+     "name": "market",
+     "required": false
+    }
+   ],
+   "returns": "raw",
+   "summary": "获取 release 的版本与覆盖范围。省略 market 为聚合包，给了为那个市场的 release。"
+  },
+  {
+   "limits": {},
+   "name": "indexconstituents.get_constituent_events",
+   "namespace": "indexconstituents",
+   "params": [
+    {
+     "name": "order_book_id",
+     "required": true
+    },
+    {
+     "default": null,
+     "name": "start_date",
+     "required": false
+    },
+    {
+     "default": null,
+     "name": "end_date",
+     "required": false
+    },
+    {
+     "default": null,
+     "name": "as_of",
+     "required": false
+    }
+   ],
+   "returns": "dataframe",
+   "summary": "获取指数在区间内的调入调出事件。"
+  },
+  {
+   "limits": {},
+   "name": "indexconstituents.get_constituent_intervals",
+   "namespace": "indexconstituents",
+   "params": [
+    {
+     "name": "order_book_id",
+     "required": true
+    },
+    {
+     "default": null,
+     "name": "start_date",
+     "required": false
+    },
+    {
+     "default": null,
+     "name": "end_date",
+     "required": false
+    },
+    {
+     "default": null,
+     "name": "as_of",
+     "required": false
+    }
+   ],
+   "returns": "dataframe",
+   "summary": "获取指数在区间内的成分区间（effective_from / effective_to）。"
+  },
+  {
+   "limits": {},
+   "name": "indexconstituents.get_index_constituents",
+   "namespace": "indexconstituents",
+   "params": [
+    {
+     "name": "order_book_id",
+     "required": true
+    },
+    {
+     "default": null,
+     "name": "as_of",
+     "required": false
+    }
+   ],
+   "returns": "raw",
+   "summary": "获取指数在 as_of 的成分证券 order_book_id；没有市场发布该指数为 None。"
+  },
+  {
+   "limits": {},
+   "name": "indexconstituents.get_instrument_indices",
+   "namespace": "indexconstituents",
+   "params": [
+    {
+     "name": "order_book_ids",
+     "required": true
+    },
+    {
+     "default": null,
+     "name": "source",
+     "required": false
+    },
+    {
+     "default": null,
+     "name": "as_of",
+     "required": false
+    }
+   ],
+   "returns": "dataframe",
+   "summary": "获取证券在 as_of 所属的指数；source 为指数发布机构。"
+  },
+  {
+   "limits": {},
+   "name": "indexconstituents.index_coverage",
+   "namespace": "indexconstituents",
+   "params": [
+    {
+     "name": "order_book_id",
+     "required": true
+    }
+   ],
+   "returns": "raw",
+   "summary": "获取一个指数已发布的区间（history_start / history_end / confirmed_through）。"
+  },
+  {
+   "limits": {},
+   "name": "indexconstituents.indices",
+   "namespace": "indexconstituents",
+   "params": [
+    {
+     "default": null,
+     "name": "market",
+     "required": false
+    }
+   ],
+   "returns": "raw",
+   "summary": "获取已打开市场发布的全部指数代码；market 省略为全部。"
+  },
+  {
+   "limits": {},
+   "name": "indexweight.dataset_info",
+   "namespace": "indexweight",
+   "params": [
+    {
+     "default": null,
+     "name": "market",
+     "required": false
+    }
+   ],
+   "returns": "raw",
+   "summary": "获取 release 的版本与覆盖范围。省略 market 为聚合包，给了为那个市场的 release。"
+  },
+  {
+   "limits": {},
+   "name": "indexweight.get_index_weights",
+   "namespace": "indexweight",
+   "params": [
+    {
+     "name": "order_book_id",
+     "required": true
+    },
+    {
+     "default": null,
+     "name": "as_of",
+     "required": false
+    }
+   ],
+   "returns": "dataframe",
+   "summary": "获取指数在 as_of 的成分权重（非锚点日按复权收益率漂移）；没有市场发布该指数为 None。"
+  },
+  {
+   "limits": {},
+   "name": "indexweight.get_index_weights_between",
+   "namespace": "indexweight",
+   "params": [
+    {
+     "name": "order_book_id",
+     "required": true
+    },
+    {
+     "default": null,
+     "name": "start_date",
+     "required": false
+    },
+    {
+     "default": null,
+     "name": "end_date",
+     "required": false
+    }
+   ],
+   "returns": "dataframe",
+   "summary": "获取指数在区间内各期（月末）快照的成分权重，原样不漂移；没有市场发布该指数为 None。"
+  },
+  {
+   "limits": {},
+   "name": "indexweight.index_coverage",
+   "namespace": "indexweight",
+   "params": [
+    {
+     "name": "order_book_id",
+     "required": true
+    }
+   ],
+   "returns": "raw",
+   "summary": "获取一个指数已发布的区间（history_start / history_end / confirmed_through）。"
+  },
+  {
+   "limits": {},
+   "name": "indexweight.indices",
+   "namespace": "indexweight",
+   "params": [
+    {
+     "default": null,
+     "name": "market",
+     "required": false
+    }
+   ],
+   "returns": "raw",
+   "summary": "获取已打开市场发布的全部指数代码；market 省略为全部。"
+  },
+  {
+   "limits": {},
+   "name": "industryconstituents.coverage",
+   "namespace": "industryconstituents",
+   "params": [
+    {
+     "default": null,
+     "name": "market",
+     "required": false
+    }
+   ],
+   "returns": "raw",
+   "summary": "获取一个市场的分类体系与确认日；省略 market 为 ``{market: 那一份}``。"
+  },
+  {
+   "limits": {},
+   "name": "industryconstituents.dataset_info",
+   "namespace": "industryconstituents",
+   "params": [
+    {
+     "default": null,
+     "name": "market",
+     "required": false
+    }
+   ],
+   "returns": "raw",
+   "summary": "获取 release 的版本与覆盖范围。省略 market 为聚合包，给了为那个市场的 release。"
+  },
+  {
+   "limits": {},
+   "name": "industryconstituents.get_industry_constituents",
+   "namespace": "industryconstituents",
+   "params": [
+    {
+     "name": "order_book_id",
+     "required": true
+    },
+    {
+     "default": null,
+     "name": "as_of",
+     "required": false
+    }
+   ],
+   "returns": "raw",
+   "summary": "获取行业在 as_of 的成分证券 order_book_id；行业不存在为 None。"
+  },
+  {
+   "limits": {},
+   "name": "industryconstituents.get_instrument_industry",
+   "namespace": "industryconstituents",
+   "params": [
+    {
+     "name": "order_book_ids",
+     "required": true
+    },
+    {
+     "default": null,
+     "name": "source",
+     "required": false
+    },
+    {
+     "default": null,
+     "name": "level",
+     "required": false
+    },
+    {
+     "default": null,
+     "name": "as_of",
+     "required": false
+    }
+   ],
+   "returns": "dataframe",
+   "summary": "获取证券在 as_of 所属的行业；source 为分类体系，level 为层级。"
+  },
+  {
+   "limits": {},
+   "name": "industryweight.coverage",
+   "namespace": "industryweight",
+   "params": [
+    {
+     "default": null,
+     "name": "market",
+     "required": false
+    }
+   ],
+   "returns": "raw",
+   "summary": "获取一个市场的分类体系与确认日；省略 market 为 ``{market: 那一份}``。"
+  },
+  {
+   "limits": {},
+   "name": "industryweight.dataset_info",
+   "namespace": "industryweight",
+   "params": [
+    {
+     "default": null,
+     "name": "market",
+     "required": false
+    }
+   ],
+   "returns": "raw",
+   "summary": "获取 release 的版本与覆盖范围。省略 market 为聚合包，给了为那个市场的 release。"
+  },
+  {
+   "limits": {},
+   "name": "industryweight.get_industry_weights",
+   "namespace": "industryweight",
+   "params": [
+    {
+     "name": "order_book_id",
+     "required": true
+    },
+    {
+     "default": null,
+     "name": "as_of",
+     "required": false
+    }
+   ],
+   "returns": "dataframe",
+   "summary": "获取行业在 as_of 生效的成分权重及其 methodology。"
+  },
+  {
+   "limits": {},
+   "name": "instrument.all_instruments",
+   "namespace": "instrument",
+   "params": [
+    {
+     "default": null,
+     "name": "type",
+     "required": false
+    },
+    {
+     "default": null,
+     "name": "market",
+     "required": false
+    },
+    {
+     "default": null,
+     "name": "source",
+     "required": false
+    },
+    {
+     "default": null,
+     "name": "as_of",
+     "required": false
+    }
+   ],
+   "returns": "dataframe",
+   "summary": "获取全部类型（或指定类型、市场、编号机构）的证券；as_of 给出则为该日的历史视图。"
+  },
+  {
+   "limits": {},
+   "name": "instrument.dataset_info",
+   "namespace": "instrument",
+   "params": [
+    {
+     "default": null,
+     "name": "type",
+     "required": false
+    }
+   ],
+   "returns": "raw",
+   "summary": "获取聚合索引的 manifest；给出 type 为该类型数据族聚合包的 manifest。"
+  },
+  {
+   "limits": {},
+   "name": "instrument.instruments",
+   "namespace": "instrument",
+   "params": [
+    {
+     "name": "order_book_ids",
+     "required": true
+    },
+    {
+     "default": null,
+     "name": "as_of",
+     "required": false
+    },
+    {
+     "default": false,
+     "name": "last_known",
+     "required": false
+    }
+   ],
+   "returns": "raw",
+   "summary": "按 order_book_id 解析证券，类型由代码本身决定；单个代码返回一个或 None，列表返回列表（找不到的丢弃）。"
+  },
+  {
+   "limits": {},
+   "name": "shares.coverage",
+   "namespace": "shares",
+   "params": [
+    {
+     "default": null,
+     "name": "market",
+     "required": false
+    }
+   ],
+   "returns": "raw",
+   "summary": "获取一个市场的计量日区间与规模；省略 market 为 ``{market: 那一份}``。"
+  },
+  {
+   "limits": {},
+   "name": "shares.dataset_info",
+   "namespace": "shares",
+   "params": [
+    {
+     "default": null,
+     "name": "market",
+     "required": false
+    }
+   ],
+   "returns": "raw",
+   "summary": "获取 release 的版本与覆盖范围。省略 market 为聚合包，给了为那个市场的 release。"
+  },
+  {
+   "limits": {},
+   "name": "shares.field_codes",
+   "namespace": "shares",
+   "params": [],
+   "returns": "raw",
+   "summary": "获取统一股本字段（所有市场同一套）。"
+  },
+  {
+   "limits": {},
+   "name": "shares.get_shares_panel",
+   "namespace": "shares",
+   "params": [
+    {
+     "name": "order_book_ids",
+     "required": true
+    },
+    {
+     "default": null,
+     "name": "start_date",
+     "required": false
+    },
+    {
+     "default": null,
+     "name": "end_date",
+     "required": false
+    },
+    {
+     "default": null,
+     "name": "fields",
+     "required": false
+    },
+    {
+     "default": null,
+     "name": "as_of",
+     "required": false
+    }
+   ],
+   "returns": "dataframe",
+   "summary": "获取逐交易日的股本面板（统一字段、证券层级），按证券代码路由，索引为 (order_book_id, date)。"
+  },
+  {
+   "limits": {},
+   "name": "spinoff.dataset_info",
+   "namespace": "spinoff",
+   "params": [
+    {
+     "default": null,
+     "name": "market",
+     "required": false
+    }
+   ],
+   "returns": "raw",
+   "summary": "获取 release 的版本与覆盖范围。省略 market 为聚合包，给了为那个市场的 release。"
+  },
+  {
+   "limits": {},
+   "name": "spinoff.get_spinoffs",
+   "namespace": "spinoff",
+   "params": [
+    {
+     "name": "order_book_ids",
+     "required": true
+    },
+    {
+     "default": null,
+     "name": "start_date",
+     "required": false
+    },
+    {
+     "default": null,
+     "name": "end_date",
+     "required": false
+    },
+    {
+     "default": null,
+     "name": "fields",
+     "required": false
+    },
+    {
+     "default": null,
+     "name": "as_of",
+     "required": false
+    }
+   ],
+   "returns": "dataframe",
+   "summary": "获取一批 US 证券在区间内的分拆事件。"
+  },
+  {
+   "limits": {},
+   "name": "split.dataset_info",
+   "namespace": "split",
+   "params": [
+    {
+     "default": null,
+     "name": "market",
+     "required": false
+    }
+   ],
+   "returns": "raw",
+   "summary": "获取 release 的版本与覆盖范围。省略 market 为聚合包，给了为那个市场的 release。"
+  },
+  {
+   "limits": {},
+   "name": "split.get_splits",
+   "namespace": "split",
+   "params": [
+    {
+     "name": "order_book_ids",
+     "required": true
+    },
+    {
+     "default": null,
+     "name": "start_date",
+     "required": false
+    },
+    {
+     "default": null,
+     "name": "end_date",
+     "required": false
+    },
+    {
+     "default": null,
+     "name": "fields",
+     "required": false
+    },
+    {
+     "default": null,
+     "name": "as_of",
+     "required": false
+    }
+   ],
+   "returns": "dataframe",
+   "summary": "获取一批证券在区间内的拆股 / 送转事件。"
+  },
+  {
+   "limits": {},
+   "name": "themeconstituents.coverage",
+   "namespace": "themeconstituents",
+   "params": [
+    {
+     "default": null,
+     "name": "market",
+     "required": false
+    }
+   ],
+   "returns": "raw",
+   "summary": "获取一个市场的主题目录与确认日；省略 market 为 ``{market: 那一份}``。"
+  },
+  {
+   "limits": {},
+   "name": "themeconstituents.dataset_info",
+   "namespace": "themeconstituents",
+   "params": [
+    {
+     "default": null,
+     "name": "market",
+     "required": false
+    }
+   ],
+   "returns": "raw",
+   "summary": "获取 release 的版本与覆盖范围。省略 market 为聚合包，给了为那个市场的 release。"
+  },
+  {
+   "limits": {},
+   "name": "themeconstituents.get_instrument_themes",
+   "namespace": "themeconstituents",
+   "params": [
+    {
+     "name": "order_book_ids",
+     "required": true
+    },
+    {
+     "default": null,
+     "name": "source",
+     "required": false
+    },
+    {
+     "default": null,
+     "name": "as_of",
+     "required": false
+    }
+   ],
+   "returns": "dataframe",
+   "summary": "获取证券在 as_of 所属的主题；source 为主题目录（THS）。"
+  },
+  {
+   "limits": {},
+   "name": "themeconstituents.get_theme_constituents",
+   "namespace": "themeconstituents",
+   "params": [
+    {
+     "name": "order_book_id",
+     "required": true
+    },
+    {
+     "default": null,
+     "name": "as_of",
+     "required": false
+    }
+   ],
+   "returns": "raw",
+   "summary": "获取主题在 as_of 的成分证券 order_book_id；主题不存在为 None。"
+  },
+  {
+   "limits": {},
+   "name": "themeweight.coverage",
+   "namespace": "themeweight",
+   "params": [
+    {
+     "default": null,
+     "name": "market",
+     "required": false
+    }
+   ],
+   "returns": "raw",
+   "summary": "获取一个市场的主题目录与确认日；省略 market 为 ``{market: 那一份}``。"
+  },
+  {
+   "limits": {},
+   "name": "themeweight.dataset_info",
+   "namespace": "themeweight",
+   "params": [
+    {
+     "default": null,
+     "name": "market",
+     "required": false
+    }
+   ],
+   "returns": "raw",
+   "summary": "获取 release 的版本与覆盖范围。省略 market 为聚合包，给了为那个市场的 release。"
+  },
+  {
+   "limits": {},
+   "name": "themeweight.get_theme_weights",
+   "namespace": "themeweight",
+   "params": [
+    {
+     "name": "order_book_id",
+     "required": true
+    },
+    {
+     "default": null,
+     "name": "as_of",
+     "required": false
+    }
+   ],
+   "returns": "dataframe",
+   "summary": "获取主题在 as_of 生效的成分权重（派生等权）及其 methodology。"
+  }
+ ],
+ "schema_version": 4
+}

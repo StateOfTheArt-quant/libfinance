@@ -1,0 +1,29 @@
+name: HTTP API (OpenAPI + TS SDK)
+on:
+  pull_request:
+    paths: ["contract/**", "ts/**", ".github/workflows/http-sdk.yml"]
+  push:
+    branches: [main]
+    paths: ["contract/**", "ts/**", ".github/workflows/http-sdk.yml"]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: openapi.json matches contract.json
+        run: python contract/openapi.py --check
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: ts/package-lock.json
+      - name: build and test the TS SDK
+        working-directory: ts
+        run: |
+          npm ci
+          npm test
+          npm run check-gen
