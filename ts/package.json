@@ -1,0 +1,32 @@
+{
+  "name": "@libfinance/client",
+  "version": "0.1.0",
+  "description": "libfinance HTTP + WebSocket client for browsers and Node: data functions over HTTPS, live quotes over wss",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "gen": "node scripts/gen.mjs",
+    "check-gen": "node scripts/gen.mjs --check",
+    "build": "node scripts/gen.mjs && tsc -p tsconfig.json",
+    "test": "npm run build && node --test test/*.test.mjs"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "typescript": "~5.6.3"
+  }
+}

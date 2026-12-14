@@ -238,6 +238,7 @@ A 股；美股没有涨跌停，也没有提供成交额。
     reference/theme_meta
     reference/financial_dictionary
     reference/errors
+    reference/http_api
 
 .. toctree::
     :maxdepth: 1
