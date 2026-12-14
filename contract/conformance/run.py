@@ -159,6 +159,9 @@ def plain(value):
         return plain(value.item())
     if isinstance(value, np.ndarray):
         return [plain(v) for v in value.tolist()]
+    import dataclasses
+    if dataclasses.is_dataclass(value) and not isinstance(value, type):   # Quote: a presentation of the dict
+        return plain(dataclasses.asdict(value))
     if isinstance(value, dict):
         return {str(k): plain(v) for k, v in value.items()}
     if isinstance(value, (list, tuple)):
