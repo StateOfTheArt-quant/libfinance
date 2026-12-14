@@ -265,19 +265,29 @@ TypeScript SDK
 
 ..  code-block:: typescript
 
-    import { LibfinanceClient, QuoteStream, rowsToObjects } from "@libfinance/client";
+    import { get_price, QuoteStream, rowsToObjects } from "@libfinance/client";
 
-    const client = new LibfinanceClient({ baseUrl: "https://libfinance.tech:8443" });
-    const bars = await client.get_price({ order_book_ids: "600519.XSHG", start_date: "2026-12-01", end_date: "2026-12-05" });
+    const bars = await get_price({ order_book_ids: "600519.XSHG", start_date: "2026-12-01", end_date: "2026-12-05" });
     console.log(rowsToObjects(bars.data), bars.quota);   // [{order_book_id, session_date, open, ...}], {usedBytes, limitBytes}
 
     const stream = new QuoteStream({
-      url: "wss://libfinance.tech:9443/",
-      getTicket: async () => (await client.issue_quote_ticket()).data,
       subscribe: ["600519.XSHG"],
       onRecords: (records) => records.forEach((r) => console.log(r.order_book_id, r.data.last_price)),
     });
     stream.start();
+
+和 Python 一样，不用先建客户端：第一次调用时在后台建好默认客户端，连 ``https://libfinance.tech:8443``\ ；
+``QuoteStream`` 默认连 ``wss://libfinance.tech:9443/``\ ，票据从默认客户端取。连别的服务端：
+
+..  code-block:: typescript
+
+    // Node / Deno / Bun：环境变量，不改代码（第一次调用时读取）
+    //   LIBFINANCE_HTTP_URL=http://127.0.0.1:8081  LIBFINANCE_WS_URL=ws://127.0.0.1:9001/  node app.js
+    // 浏览器没有环境变量，在代码里设：
+    import { init_client } from "@libfinance/client";
+    init_client({ baseUrl: "http://127.0.0.1:8081" });          // 之后的调用都用它；也可传 fetch、headers、timeoutMs
+
+要同时连几个服务端时仍可自己建：\ ``new LibfinanceClient({ baseUrl })``\ ，方法与上面的函数一一对应。
 
 错误抛 ``LibfinanceError``\ ，带 ``status``\ 、\ ``code``\ 、\ ``kind``\ 、\ ``reason``\ 、\ ``retryAfter``\ ；
 ``error.retryable`` 表示原样重试是否有意义。表格要 Arrow 时传 ``{format: "arrow"}``\ ，得到 ``ArrayBuffer``\ 。
