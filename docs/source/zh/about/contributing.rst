@@ -31,7 +31,9 @@
 
 仓库只有一个版本号：根目录的 ``VERSION``\ 。C++ 客户端（\ ``cpp/CMakeLists.txt`` 的 ``project`` 版本、
 ``LIBFINANCE_VERSION``\ 、cmake 包版本）与 Python 客户端（\ ``python/VERSION`` 链到它，\ ``libfinance.__version__``\ ）
-都从它读，改版本只改这一个文件；发布打 tag ``v<VERSION>``\ ，发布流程会拒绝与 ``VERSION`` 不符的 tag。
+都从它读，TypeScript 客户端（\ ``ts/package.json``\ ，npm 包 ``@stateoftheart-quant/libfinance``\ ）与它相同（CI 的
+``npm run check-version`` 检查），改版本时用 ``npm version <VERSION> --no-git-tag-version`` 同步。发布：在 GitHub 上
+发布 tag 为 ``v<VERSION>`` 的 Release，同时发布 PyPI 与 npm；发布流程会拒绝与 ``VERSION`` 不符的 tag。
 
 契约版本
 ========

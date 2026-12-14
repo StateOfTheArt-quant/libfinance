@@ -1,0 +1,49 @@
+# Publish the TypeScript client (ts/, npm @stateoftheart-quant/libfinance) when a GitHub Release is published, together
+# with python-publish.yml: one tag v<VERSION> releases PyPI and npm at the same version.
+#
+# Authentication: npm trusted publishing (OIDC, no token) once the package's settings on npmjs.com list this
+# repository, this workflow (npm-publish.yml) and the environment `npm`. The very first publish, before the
+# package exists, uses the repository secret NPM_TOKEN; delete it once trusted publishing is configured.
+
+name: Publish TypeScript Package
+
+on:
+  release:
+    types: [published]
+
+jobs:
+  publish-to-npm:
+    name: Build, test and publish to npm
+    runs-on: ubuntu-latest
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/@stateoftheart-quant/libfinance
+    permissions:
+      contents: read
+      id-token: write  # trusted publishing and provenance
+    defaults:
+      run:
+        working-directory: ts
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - uses: actions/setup-node@v4
+      with:
+        node-version: "22"
+        registry-url: https://registry.npmjs.org
+    - name: Trusted publishing needs npm >= 11.5.1
+      run: npm install -g npm@latest
+    - name: The tag is the repository version, and so is package.json's
+      run: |
+        test "${GITHUB_REF_NAME}" = "v$(cat ../VERSION)" || { echo "::error::tag ${GITHUB_REF_NAME} is not v$(cat ../VERSION) (VERSION)"; exit 1; }
+        npm run check-version
+    - name: Build and test
+      run: |
+        npm ci
+        npm test
+        npm run check-gen
+    - name: Publish
+      run: npm publish
+      env:
+        NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

@@ -4,6 +4,7 @@
 # Release: bump VERSION (the one version of the C++ and Python clients), merge, then publish a GitHub
 # Release whose tag is v<VERSION>. The upload uses PyPI trusted publishing (no token): the PyPI project
 # libfinance lists this repository, this workflow (python-publish.yml) and the environment `pypi`.
+# npm-publish.yml publishes the TypeScript client (ts/) from the same release.
 
 name: Upload Python Package
 

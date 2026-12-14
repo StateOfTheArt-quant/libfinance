@@ -1,7 +1,13 @@
 {
-  "name": "@libfinance/client",
-  "version": "0.2.0",
-  "description": "libfinance HTTP + WebSocket client for browsers and Node: data functions over HTTPS, live quotes over wss",
+  "name": "@stateoftheart-quant/libfinance",
+  "version": "0.1.12",
+  "description": "libfinance for TypeScript and JavaScript: data functions over HTTPS, live quotes over wss; browsers and Node",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/StateOfTheArt-quant/libfinance.git",
+    "directory": "ts"
+  },
+  "homepage": "https://github.com/StateOfTheArt-quant/libfinance/tree/main/ts#readme",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -23,10 +29,15 @@
     "gen": "node scripts/gen.mjs",
     "check-gen": "node scripts/gen.mjs --check",
     "build": "node scripts/gen.mjs && tsc -p tsconfig.json",
-    "test": "npm run build && node --test test/*.test.mjs"
+    "test": "npm run build && node --test test/*.test.mjs",
+    "check-version": "node scripts/check-version.mjs"
   },
   "license": "MIT",
   "devDependencies": {
     "typescript": "~5.6.3"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }
