@@ -35,7 +35,7 @@ Version
 The repository has one version: ``VERSION`` at its root. The C++ client (``cpp/CMakeLists.txt``'s ``project``
 version, ``LIBFINANCE_VERSION``, the cmake package version) and the Python client (``python/VERSION`` links to it;
 ``libfinance.__version__``) both read it, so a version change edits that one file. The TypeScript client
-(``ts/package.json``, npm package ``@libfinance/libfinance``) carries the same version (CI's ``npm run check-version``);
+(``ts/package.json``, npm package ``@stateoftheart-quant/libfinance``) carries the same version (CI's ``npm run check-version``);
 sync it with ``npm version <VERSION> --no-git-tag-version``. To release, publish a GitHub Release tagged
 ``v<VERSION>``: it publishes PyPI and npm together, and refuses a tag that does not match ``VERSION``.
 

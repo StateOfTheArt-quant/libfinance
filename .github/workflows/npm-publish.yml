@@ -1,4 +1,4 @@
-# Publish the TypeScript client (ts/, npm @libfinance/libfinance) when a GitHub Release is published, together
+# Publish the TypeScript client (ts/, npm @stateoftheart-quant/libfinance) when a GitHub Release is published, together
 # with python-publish.yml: one tag v<VERSION> releases PyPI and npm at the same version.
 #
 # Authentication: npm trusted publishing (OIDC, no token) once the package's settings on npmjs.com list this
@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: npm
-      url: https://www.npmjs.com/package/@libfinance/libfinance
+      url: https://www.npmjs.com/package/@stateoftheart-quant/libfinance
     permissions:
       contents: read
       id-token: write  # trusted publishing and provenance

@@ -1,5 +1,5 @@
 {
-  "name": "@libfinance/libfinance",
+  "name": "@stateoftheart-quant/libfinance",
   "version": "0.1.12",
   "description": "libfinance for TypeScript and JavaScript: data functions over HTTPS, live quotes over wss; browsers and Node",
   "repository": {

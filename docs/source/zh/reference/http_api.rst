@@ -10,7 +10,7 @@ HTTP 与 WebSocket 接口
 * **函数清单是生成的**：\ ``contract/openapi.json``\ （OpenAPI 3.1）由 ``contract/openapi.py`` 从
   ``contract/contract.json`` 生成，列出每个函数的参数、类型、必填项和返回格式。可以导入 Swagger UI、Postman，
   或用来生成其它语言的客户端。
-* **TypeScript SDK**：仓库的 ``ts/``\ （\ ``@libfinance/libfinance``\ ），见文末。
+* **TypeScript SDK**：仓库的 ``ts/``\ （\ ``@stateoftheart-quant/libfinance``\ ），见文末。
 
 ..  list-table::
     :header-rows: 1
@@ -259,13 +259,13 @@ HTTP 调用方直接调服务端函数，自己做这类组合。完整清单见
 TypeScript SDK
 ========================================
 
-``ts/`` 目录是 ``@libfinance/libfinance``\ ：零运行时依赖，浏览器与 Node（≥ 18；WebSocket 需 ≥ 22 或传入 ``ws`` 包）通用。
+``ts/`` 目录是 ``@stateoftheart-quant/libfinance``\ ：零运行时依赖，浏览器与 Node（≥ 18；WebSocket 需 ≥ 22 或传入 ``ws`` 包）通用。
 每个服务端函数一个带类型的方法，由 ``contract/openapi.json`` 生成；\ ``QuoteStream`` 实现上面的行情流程：
 登录、续期、断线重连与按 ``seq`` 续传、按错误码决定是否重试。
 
 ..  code-block:: typescript
 
-    import { get_price, QuoteStream, rowsToObjects } from "@libfinance/libfinance";
+    import { get_price, QuoteStream, rowsToObjects } from "@stateoftheart-quant/libfinance";
 
     const bars = await get_price({ order_book_ids: "600519.XSHG", start_date: "2026-12-01", end_date: "2026-12-05" });
     console.log(rowsToObjects(bars.data), bars.quota);   // [{order_book_id, session_date, open, ...}], {usedBytes, limitBytes}
@@ -284,7 +284,7 @@ TypeScript SDK
     // Node / Deno / Bun：环境变量，不改代码（第一次调用时读取）
     //   LIBFINANCE_HTTP_URL=http://127.0.0.1:8081  LIBFINANCE_WS_URL=ws://127.0.0.1:9001/  node app.js
     // 浏览器没有环境变量，在代码里设：
-    import { init_client } from "@libfinance/libfinance";
+    import { init_client } from "@stateoftheart-quant/libfinance";
     init_client({ baseUrl: "http://127.0.0.1:8081" });          // 之后的调用都用它；也可传 fetch、headers、timeoutMs
 
 要同时连几个服务端时仍可自己建：\ ``new LibfinanceClient({ baseUrl })``\ ，方法与上面的函数一一对应。
