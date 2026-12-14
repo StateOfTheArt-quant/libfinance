@@ -1,4 +1,4 @@
-# @libfinance/client
+# @libfinance/libfinance
 
 libfinance 的 TypeScript 客户端：数据函数走 HTTPS，实时行情走 WebSocket（wss）。零运行时依赖，浏览器、
 Node（≥ 18；WebSocket 要 ≥ 22，或传入 `ws` 包）、Deno、Bun 通用。
@@ -7,7 +7,7 @@ Node（≥ 18；WebSocket 要 ≥ 22，或传入 `ws` 包）、Deno、Bun 通用
 （`docs/source/zh/reference/http_api.rst`）。
 
 ```ts
-import { get_price, QuoteStream, LibfinanceError, rowsToObjects } from "@libfinance/client";
+import { get_price, QuoteStream, LibfinanceError, rowsToObjects } from "@libfinance/libfinance";
 
 // 和 Python 一样直接调函数：默认客户端在第一次调用时自动建好，连 https://libfinance.tech:8443
 

@@ -1,4 +1,4 @@
-// The default client, as in Python: `import { get_price } from "@libfinance/client"` and call it; the client
+// The default client, as in Python: `import { get_price } from "@libfinance/libfinance"` and call it; the client
 // behind it is made on the first call. Pointing it elsewhere, without changing code:
 //
 //   LIBFINANCE_HTTP_URL=http://127.0.0.1:8081   (Node, Deno, Bun: read on the first call)
