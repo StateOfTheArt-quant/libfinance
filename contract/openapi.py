@@ -159,9 +159,15 @@ def ok_response(returns, note):
     return {"description": desc, "headers": headers, "content": content}
 
 
-def operation(name, spec, types, caps):
+def operation(name, spec, types, caps, contract=None):
     cap = caps.get(spec.get("target") or "", {})
     cap_params = {p["name"]: p for p in cap.get("params", [])}
+    if spec.get("target") is None and contract is not None:
+        # a function the server implements itself: required parameters and defaults are the contract's own
+        for fn in contract["functions"]:
+            if fn["name"] == name:
+                cap_params = {p["name"]: {"required": "default" not in p, "default": p.get("default")}
+                              for p in fn["params"]}
     props, required = {}, []
     for p in spec["params"]:
         s = dict(schema_for(types.get(p)))
@@ -196,7 +202,7 @@ def build(contract, caps):
     types = param_types(contract)
     paths = {}
     for name, spec in contract["wire"].items():
-        paths["/v1/" + name] = {"post": operation(name, spec, types[name], caps)}
+        paths["/v1/" + name] = {"post": operation(name, spec, types[name], caps, contract)}
     for name, extra in EXTRA_PATHS.items():
         paths["/v1/" + name] = {"post": {
             "operationId": name, "summary": extra["summary"], "description": extra["description"],

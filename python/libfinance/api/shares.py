@@ -9,7 +9,6 @@ from libfinance.client import get_client
 from libfinance.utils.decorators import export_as_api
 from libfinance.utils.utils import as_of_text, to_date_str
 from libfinance.utils.validators import (
-    check_items_in_container,
     ensure_list_of_string,
 )
 
@@ -45,21 +44,14 @@ def get_shares(
     :returns: pandas.DataFrame，以 (order_book_id, date) 为索引、每个字段一列；某市场不发布的字段为 NaN。
     """
     order_book_ids = ensure_list_of_string(order_book_ids, "order_book_ids")
-    if not order_book_ids:
-        raise ValueError("order_book_ids: at least one order book id expected")
 
     if fields is not None:
         fields = ensure_list_of_string(fields, "fields")
-        check_items_in_container(fields, SHARE_FIELDS, "fields")
 
     if start_date is not None:
         start_date = to_date_str(start_date)
     if end_date is not None:
         end_date = to_date_str(end_date)
-    if start_date is not None and end_date is not None and start_date > end_date:
-        raise ValueError(
-            "invalid date range: [{!r}, {!r}]".format(start_date, end_date)
-        )
 
     frame = get_client().get_shares(
         order_book_ids=order_book_ids,
@@ -91,16 +83,10 @@ def get_turnover_rate(
               没有股本数据的证券或日子为 NaN。
     """
     order_book_ids = ensure_list_of_string(order_book_ids, "order_book_ids")
-    if not order_book_ids:
-        raise ValueError("order_book_ids: at least one order book id expected")
     if start_date is not None:
         start_date = to_date_str(start_date)
     if end_date is not None:
         end_date = to_date_str(end_date)
-    if start_date is not None and end_date is not None and start_date > end_date:
-        raise ValueError(
-            "invalid date range: [{!r}, {!r}]".format(start_date, end_date)
-        )
     frame = get_client().get_turnover_rate(
         order_book_ids=order_book_ids, start_date=start_date, end_date=end_date,
     )

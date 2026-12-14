@@ -101,7 +101,8 @@ const std::map<std::string, Function>& functions() {
        [](const Json& a) {
          const auto coverage = lf::get_calendar_coverage(text(a, "market", "cn"));
          return Json{{"history_start", coverage.history_start.iso()},
-                     {"confirmed_through", coverage.confirmed_through.iso()}};
+                     {"confirmed_through", coverage.confirmed_through.iso()},
+                     {"exchanges", coverage.exchanges}};
        }},
       {"get_trading_dates",
        [](const Json& a) {

@@ -6,7 +6,6 @@ r"""财务数据：PIT 财报（financialstatement）与财务衍生指标（fin
 "当时能看到的"还是"现在最新的"那一版。\ ``get_financial_metrics`` 按\ **交易日**\ 给指标：每天的值来自
 那天收盘后能看到的最新报告，本身就是 point-in-time 的。
 """
-import re
 from typing import List, Union
 
 import pandas as pd
@@ -14,23 +13,12 @@ import pandas as pd
 from libfinance.client import get_client
 from libfinance.utils.decorators import export_as_api
 from libfinance.utils.utils import as_of_text, to_date_str
-from libfinance.utils.validators import ensure_list_of_string, ensure_string, ensure_string_in
+from libfinance.utils.validators import ensure_list_of_string
 
 #: 服务端支持的报表口径。取值来自上游 financialmetrics/query.py:196 的白名单
 #: （`statements must be 'latest' or 'all'`），不是猜的。
-STATEMENTS = ("latest", "all")
 
 
-_QUARTER = re.compile(r"^\d{4}q[1-4]$")
-
-
-def _quarter(value, name):
-    """季度形如 ``2026q1``（也接受 ``2026-Q1``）。年份与季度号在客户端就核对：
-    '2023q5'、'q' 这类输入发到服务端只会白付一个往返再被拒绝。"""
-    text = ensure_string(value, name).lower().replace("-", "")
-    if not _QUARTER.match(text):
-        raise ValueError("{}: expected a quarter like '2026q1', got {!r}".format(name, value))
-    return text
 
 
 @export_as_api
@@ -57,16 +45,11 @@ def get_pit_financials_ex(
               和 if_adjusted（1 表示取自后来报告的比较期）。
     """
     ids = ensure_list_of_string(order_book_ids, "order_book_ids")
-    if not ids:
-        raise ValueError("order_book_ids: at least one order book id expected")
     fields = ensure_list_of_string(fields, "fields")
-    if not fields:
-        raise ValueError("fields: at least one field expected")
-    ensure_string_in(statements, STATEMENTS, "statements")
     frame = get_client().get_pit_financials_ex(
         order_book_ids=ids, fields=fields,
-        start_quarter=_quarter(start_quarter, "start_quarter"),
-        end_quarter=_quarter(end_quarter, "end_quarter"),
+        start_quarter=start_quarter,
+        end_quarter=end_quarter,
         # as_of_text：date / Timestamp 直接塞进 msgpack 会抛 TypeError("Cannot serialize ...")
         as_of=as_of_text(as_of), statements=statements,
     )
@@ -93,11 +76,7 @@ def get_financial_metrics(
     :returns: pandas.DataFrame，以 (order_book_id, date) 为索引，每个指标一列。
     """
     ids = ensure_list_of_string(order_book_ids, "order_book_ids")
-    if not ids:
-        raise ValueError("order_book_ids: at least one order book id expected")
     fields = ensure_list_of_string(fields, "fields")
-    if not fields:
-        raise ValueError("fields: at least one field expected")
     frame = get_client().get_financial_metrics(
         order_book_ids=ids, fields=fields,
         start_date=to_date_str(start_date) if start_date is not None else None,

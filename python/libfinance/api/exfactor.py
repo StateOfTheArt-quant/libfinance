@@ -31,10 +31,6 @@ def get_ex_factor(
     累计历史跨越未定价事件、数据越界或证券未知时保留服务端错误。
     """
     ids = ensure_list_of_string(order_book_ids, "order_book_ids")
-    if not ids:
-        raise ValueError("order_book_ids: at least one order book id expected")
     start = to_date_str(start_date) if start_date is not None else None
     end = to_date_str(end_date) if end_date is not None else None
-    if start is not None and end is not None and start > end:
-        raise ValueError("start_date must not be after end_date")
     return get_client().get_ex_factor(order_book_ids=ids, start_date=start, end_date=end)

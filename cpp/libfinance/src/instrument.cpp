@@ -11,19 +11,12 @@ namespace libfinance {
 
 namespace {
 
-//: The types the backend's instrument knows.
-const std::vector<std::string> kValidTypes = {"stock", "index", "industry", "theme"};
-
-//: `_normalize_types`: lower-cased and checked; null for none.
+//: The types as a list; null for none.
 Json normalize_types(const Codes& type) {
   if (!type.given()) return Json();
   Json out = Json::array();
   for (const auto& item : detail::list_of(type, "type")) {
-    std::string lower = item;
-    std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) { return std::tolower(c); });
-    if (std::find(kValidTypes.begin(), kValidTypes.end(), lower) == kValidTypes.end())
-      throw std::invalid_argument("invalid type: '" + item + "', choose any in " + detail::py_list(kValidTypes));
-    out.push_back(lower);
+    out.push_back(item);  // the server lower-cases and checks
   }
   return out;
 }

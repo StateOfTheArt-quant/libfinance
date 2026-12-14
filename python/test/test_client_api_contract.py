@@ -77,8 +77,6 @@ def test_get_price_sends_the_codes_to_daybar_as_given(monkeypatch):
             raise AssertionError("get_price must not call {}".format(name))
 
     monkeypatch.setattr(module, "get_client", lambda: Client())
-    monkeypatch.setattr(module, "warn_if_clamped", lambda *args: None)
-    monkeypatch.setattr(module, "_warn_beyond_coverage", lambda *args: None)
     out = module.get_price(["600000.XSHG", "000300.XSHG", "600000.XSHG"], "2026-08-01", "2026-08-17",
                            fields="close", adjust_orig="2026-08-17")
     assert calls == [{"order_book_ids": ["600000.XSHG", "000300.XSHG"], "start_date": "2026-08-01",
@@ -88,16 +86,23 @@ def test_get_price_sends_the_codes_to_daybar_as_given(monkeypatch):
     assert list(out.index.names) == ["order_book_id", "datetime"] and list(out.columns) == ["close"]
 
 
-@pytest.mark.parametrize("kwargs,match", [
-    ({"frequency": "1m"}, "frequency"),
-    ({"adjust_type": "both"}, "adjust_type"),
-    ({"skip_suspended": "yes"}, "skip_suspended"),
-])
-def test_get_price_refuses_what_daybar_does_not_publish(kwargs, match):
-    from libfinance.api.get_price import get_price
+def test_get_price_leaves_the_checks_to_the_server(monkeypatch):
+    """frequency, adjust_type, fields, dates: the server checks them (one message for every client and HTTP);
+    the client sends what it was given."""
+    pd = pytest.importorskip("pandas")
+    from libfinance.api import get_price as module
 
-    with pytest.raises(ValueError, match=match):
-        get_price("600000.XSHG", "2026-08-01", "2026-08-17", **kwargs)
+    calls = []
+
+    class Client:
+        def get_price(self, **kwargs):
+            calls.append(kwargs)
+            return pd.DataFrame()
+
+    monkeypatch.setattr(module, "get_client", lambda: Client())
+    module.get_price("600000.XSHG", "2026-08-17", "2026-08-01", frequency="1m", adjust_type="both")
+    assert calls[0]["frequency"] == "1m" and calls[0]["adjust_type"] == "both"
+    assert calls[0]["start_date"] == "2026-08-17" and calls[0]["end_date"] == "2026-08-01"
 
 
 # ---------------------------------------------------------------------------
@@ -127,62 +132,29 @@ def test_an_unrecognised_shape_is_still_returned_as_is():
     assert "close" in out.columns
 
 
-def test_get_price_coverage_is_by_type_and_venue(monkeypatch):
-    """股票的 end 取复权价的上界（除权因子 cutoff 更早时取它），指数不复权，end 即 raw_end。"""
+def test_get_price_coverage_is_the_servers(monkeypatch):
+    """get_price_coverage is a server function (daybar + the ex-factor cutoff composed there), cached by version."""
     from libfinance.api import get_price as module
     from libfinance.utils import cache
 
-    venue = lambda start, end: {"coverage_start": start, "coverage_end": end}
-    answers = {
-        "daybar.coverage": {"stock": {"CN": {"XSHG": venue("2000-01-04", "2026-09-10")},
-                                      "US": {"US": venue("2000-01-03", "2026-09-09")}},
-                            "index": {"CN": {"XSHG": venue("2005-01-04", "2026-09-10")}}},
-        "exfactor.coverage": {"market": "CN", "cutoff": "2026-09-08"},
-    }
+    answer = {"stock": {"XSHG": {"start": "2000-01-04", "end": "2026-09-08", "raw_end": "2026-09-10",
+                                 "adjust_cutoff": "2026-09-08"}}}
     calls = []
 
     class Client:
         def call(self, name, args):
             calls.append((name, args))
-            return answers[name]
+            return answer
 
     monkeypatch.setattr(module, "get_client", lambda: Client())
     monkeypatch.setattr(cache, "current_data_version", lambda: "coverage-test")
-    module.get_price_coverage.clear()
-    module._daybar_coverage.clear()
-    module._adjust_cutoff.clear()
+    module._coverage.clear()
     try:
-        assert module.get_price_coverage("cn") == {
-            "stock": {"XSHG": {"start": "2000-01-04", "end": "2026-09-08", "raw_end": "2026-09-10",
-                               "adjust_cutoff": "2026-09-08"}},
-            "index": {"XSHG": {"start": "2005-01-04", "end": "2026-09-10", "raw_end": "2026-09-10"}},
-        }
-        assert calls == [("daybar.coverage", {"type": None}), ("exfactor.coverage", {"market": "CN"})]
-        # the US coverage reuses the one daybar.coverage answer: only its adjust cutoff is asked
-        calls.clear()
-        answers["exfactor.coverage"] = {"market": "US", "cutoff": "2026-09-09"}
-        module.get_price_coverage("us")
-        assert calls == [("exfactor.coverage", {"market": "US"})]
+        assert module.get_price_coverage("cn") == answer
+        assert module.get_price_coverage("cn") == answer
+        assert calls == [("get_price_coverage", {"market": "cn"})]
     finally:
-        module.get_price_coverage.clear()
-        module._daybar_coverage.clear()
-        module._adjust_cutoff.clear()
-
-
-def test_a_historical_get_price_asks_for_no_coverage(monkeypatch):
-    """An end_date well before today cannot be past the latest session: no coverage round trips."""
-    from libfinance.api import get_price as module
-
-    asked = []
-    monkeypatch.setattr(module, "get_price_coverage", lambda market: asked.append(market) or {})
-    module._warn_beyond_coverage("2015-06-30", ["600000.XSHG"])
-    assert asked == []
-    today = datetime.date.today().isoformat()
-    module._warn_beyond_coverage(today, ["600000.XSHG", "000001.XSHE"])
-    assert asked == ["cn"]
-    asked.clear()
-    module._warn_beyond_coverage(today, ["AAPL.US"])
-    assert asked == ["us"]
+        module._coverage.clear()
 
 
 def test_instruments_resolve_mixed_codes_in_input_order(monkeypatch):
@@ -221,10 +193,9 @@ def test_all_instruments_takes_the_backend_types_and_sources(monkeypatch):
 
     monkeypatch.setattr(instrument, "get_client", lambda: Client())
     out = instrument.all_instruments(type=["Index", "theme"], market="cn", source="CSI")
-    assert calls == [{"type": ["index", "theme"], "market": "cn", "source": ["CSI"], "as_of": None}]
+    # the server lower-cases and checks the types
+    assert calls == [{"type": ["Index", "theme"], "market": "cn", "source": ["CSI"], "as_of": None}]
     assert list(out.columns)[0] == "order_book_id"
-    with pytest.raises(ValueError, match="invalid type"):
-        instrument.all_instruments(type="CS")
 
 
 @pytest.mark.parametrize("name,kwargs,expected", [
@@ -338,10 +309,6 @@ def test_exfactor_normalizes_dates_and_preserves_factor_table(monkeypatch):
     monkeypatch.setattr(exfactor, "get_client", lambda: Client())
     assert exfactor.get_ex_factor("AAPL.US", date(2023, 1, 1), date(2023, 12, 31)) is expected
     assert calls == [{"order_book_ids": ["AAPL.US"], "start_date": "2023-01-01", "end_date": "2023-12-31"}]
-    with pytest.raises(ValueError):
-        exfactor.get_ex_factor([])
-    with pytest.raises(ValueError):
-        exfactor.get_ex_factor("AAPL.US", "2024-01-01", "2023-01-01")
     with pytest.raises(TypeError):
         exfactor.get_ex_factor("AAPL.US", market="us")
     assert len(calls) == 1
@@ -366,8 +333,6 @@ def test_get_shares_takes_the_unified_fields_and_as_of(monkeypatch):
     assert calls == [{"order_book_ids": ["600000.XSHG"], "start_date": "2025-06-01", "end_date": "2025-06-30",
                       "fields": ["issued_shares"], "as_of": "2025-06-30"}]
     assert list(out.index.names) == ["order_book_id", "date"] and list(out.columns) == ["issued_shares"]
-    with pytest.raises(ValueError):
-        shares.get_shares("600000.XSHG", fields=["total"])
 
 
 def test_get_turnover_rate_is_indexed_and_checks_its_dates(monkeypatch):
@@ -392,10 +357,6 @@ def test_get_turnover_rate_is_indexed_and_checks_its_dates(monkeypatch):
     assert out.loc[("600000.XSHG", pd.Timestamp("2025-06-03")), "turnover_rate"] == 0.0012
     shares.get_turnover_rate("600000.XSHG")  # no dates: the server picks the latest trading day
     assert calls[-1] == {"order_book_ids": ["600000.XSHG"], "start_date": None, "end_date": None}
-    with pytest.raises(ValueError):
-        shares.get_turnover_rate("600000.XSHG", "2025-06-30", "2025-06-01")
-    with pytest.raises(ValueError):
-        shares.get_turnover_rate([])
 
 
 def test_as_of_keeps_a_timestamp(monkeypatch):
@@ -429,12 +390,10 @@ def test_financial_frames_are_indexed_whichever_server_answers(monkeypatch):
     assert pit.index.names == ["order_book_id", "quarter"] and list(pit.columns) == ["info_date", "assets", "if_adjusted"]
 
 
-def test_factor_exposure_is_indexed_and_says_when_the_tier_cuts_it(monkeypatch):
-    """服务端回扁平表；客户端按 (order_book_id, date) 建索引、保持服务端的行序。免费层夹日期窗口、截断代码数时
-    服务端不报错，客户端各给一句警告——否则"没数据"和"档位不够"分不出来。"""
+def test_factor_exposure_is_indexed_in_the_servers_order(monkeypatch):
+    """服务端回扁平表；客户端按 (order_book_id, date) 建索引、保持服务端的行序。档位的裁剪由服务端说明（notices）。"""
     import pandas as pd
     from libfinance.api import factors
-    from libfinance.utils import cache
 
     calls = []
 
@@ -445,21 +404,12 @@ def test_factor_exposure_is_indexed_and_says_when_the_tier_cuts_it(monkeypatch):
                                  {"order_book_id": "A", "date": "2026-09-10", "system/barra-cne5/SIZE": 1.5}])
 
     monkeypatch.setattr(factors, "get_client", lambda: Client())
-    monkeypatch.setattr(cache, "limits_for", lambda api: {"clamp_date_window": {"years": 1},
-                                                          "clamp_instrument_count": {"max_count": 2}})
-    with pytest.warns(UserWarning) as caught:
-        frame = factors.get_factor_exposure(["B", "A", "C"], ["system/barra-cne5"], "2000-01-04", "2026-09-10",
-                                            universe=["A", "B", "C"])
-    messages = [str(w.message) for w in caught]
-    assert any("可查区间的起点" in m for m in messages) and any("最多 2 个代码" in m for m in messages)
+    frame = factors.get_factor_exposure(["B", "A", "C"], ["system/barra-cne5"], "2000-01-04", "2026-09-10",
+                                        universe=["A", "B", "C"])
     assert calls[0]["universe"] == ["A", "B", "C"]
     assert frame.index.names == ["order_book_id", "date"]
     assert list(frame.index.get_level_values(0)) == ["B", "A"]
     assert list(frame.columns) == ["system/barra-cne5/SIZE"]
-    with pytest.raises(ValueError, match="after end_date"):
-        factors.get_factor_exposure("A", "system/qlib", "2026-09-10", "2026-09-01")
-    with pytest.raises(ValueError, match="factor_names"):
-        factors.get_factor_exposure("A", [], "2026-09-10", "2026-09-10")
 
 
 def test_factor_listings(monkeypatch):
@@ -477,3 +427,37 @@ def test_factor_listings(monkeypatch):
     assert list(libraries.columns) == ["name", "version", "factors", "description"]
     assert libraries.factors.tolist() == [42]
     assert factors.list_factors("system/barra-cne5") == ["system/barra-cne5/SIZE"]
+
+
+def test_the_answers_meta_becomes_warnings_and_the_data_version():
+    """Notices in the envelope's meta are UserWarnings; its data_version feeds the versioned caches."""
+    from libfinance import client as client_module
+    from libfinance.utils import cache
+
+    with pytest.warns(UserWarning, match="不是已知的证券代码"):
+        assert client_module.RpcClient._unwrap_envelope(
+            {"status": "ok", "code": 0, "result": 1,
+             "meta": {"notices": ["get_price: ['X'] 不是已知的证券代码"], "data_version": "sha256:meta"}}) == 1
+    assert cache.current_data_version() == "sha256:meta"
+
+
+def test_server_refusals_keep_their_kind_and_are_value_errors():
+    from libfinance import client as client_module
+
+    for kind, cls in (("CapabilityArgumentError", client_module.ArgumentError),
+                      ("CalendarCoverageError", client_module.CalendarCoverageError)):
+        with pytest.raises(cls) as caught:
+            client_module.RpcClient._unwrap_envelope({"status": "error", "code": 2001, "kind": kind, "message": "m"})
+        assert isinstance(caught.value, ValueError) and caught.value.kind == kind and str(caught.value) == "m"
+
+
+def test_a_raw_frame_is_read_in_place():
+    import struct
+    import msgpack
+    from libfinance import client as client_module
+
+    header = msgpack.packb({"status": "ok", "code": 0, "result": {"type": "arrow"}})
+    payload = bytearray(struct.pack("!I", len(header)) + header + b"ARROWBYTES")
+    answer = client_module.decode_payload(client_module.FrameFlags.RAW, memoryview(payload))
+    assert answer["result"]["type"] == "arrow" and bytes(answer["result"]["data"]) == b"ARROWBYTES"
+    assert isinstance(answer["result"]["data"], memoryview)   # no copy

@@ -9,7 +9,8 @@ The interface is everything but `version` and `notes`. Rules (0.x: the minor num
       a wire function or user function removed; a parameter removed, renamed, reordered, made required
       or given another type or default; a return encoding changed; a function's wire list shrunk
     compatible change 0.y.z -> 0.y.(z+1)     (from 1.0.0 on: x.y.z -> x.(y+1).0)
-      a function added; an optional parameter appended; notes, targets, client remarks edited
+      a function added; an optional parameter appended; notes, targets, client remarks, a function's wire
+      list (old wire functions stay: switching a function to a new one breaks no client) edited
     no change         any version (a renumbering alone passes)
 
 A breaking change with only a patch bump fails, as does an interface change with the same version.
@@ -28,6 +29,14 @@ def semver(text):
 
 def interface(c):
     return {k: v for k, v in c.items() if k not in ("version", "notes")}
+
+
+_REQUIRED = object()
+
+
+def _param(p):
+    """What a caller relies on: name, type, default (annotations such as client_only are not interface)."""
+    return (p["name"], p.get("type"), p.get("default", _REQUIRED))
 
 
 def wire_params(entry):
@@ -54,15 +63,13 @@ def breaks(old, new):
         if n is None:
             why.append(f"function {name} removed")
             continue
-        op, np_ = o["params"], n["params"]
+        op, np_ = [_param(p) for p in o["params"]], [_param(p) for p in n["params"]]
         if np_[:len(op)] != op:
             why.append(f"function {name}: parameters changed")
-        elif any("default" not in p for p in np_[len(op):]):
+        elif any(p[2] is _REQUIRED for p in np_[len(op):]):
             why.append(f"function {name}: a required parameter added")
         if o.get("returns") != n.get("returns"):
             why.append(f"function {name}: returns changed")
-        if not set(o.get("wire", [])) <= set(n.get("wire", [])):
-            why.append(f"function {name}: wire {o.get('wire')} -> {n.get('wire')}")
     return why
 
 

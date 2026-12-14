@@ -50,14 +50,10 @@ def _args(order_book_ids, start_date, end_date, fields, as_of):
     这三个接口在那条闸门下隐形 —— 而它们恰恰是新接的、最可能写错名字的。
     """
     ids = ensure_list_of_string(order_book_ids, "order_book_ids")
-    if not ids:
-        raise ValueError("order_book_ids: at least one order book id expected")
     if fields is not None:
         fields = ensure_list_of_string(fields, "fields")
     start_date = to_date_str(start_date) if start_date is not None else None
     end_date = to_date_str(end_date) if end_date is not None else None
-    if start_date is not None and end_date is not None and start_date > end_date:
-        raise ValueError("invalid date range: [{!r}, {!r}]".format(start_date, end_date))
     return dict(
         order_book_ids=ids, start_date=start_date, end_date=end_date,
         fields=fields, as_of=as_of_text(as_of),
