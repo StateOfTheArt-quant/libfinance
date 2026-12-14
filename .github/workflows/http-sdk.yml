@@ -16,6 +16,13 @@ jobs:
           python-version: "3.12"
       - name: openapi.json matches contract.json
         run: python contract/openapi.py --check
+      - name: the contract version follows its interface (contract/check_version.py)
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags --depth=1 origin "${{ github.base_ref }}"
+          if git show FETCH_HEAD:contract/contract.json > "$RUNNER_TEMP/base-contract.json"; then
+            python contract/check_version.py "$RUNNER_TEMP/base-contract.json"
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version: "22"

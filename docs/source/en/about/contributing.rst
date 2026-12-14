@@ -37,6 +37,25 @@ version, ``LIBFINANCE_VERSION``, the cmake package version) and the Python clien
 ``libfinance.__version__``) both read it, so a version change edits that one file. A release is tagged
 ``v<VERSION>``; publishing refuses a tag that does not match ``VERSION``.
 
+Contract version
+================
+
+The ``version`` in ``contract/contract.json`` versions the **interface** (function names, parameters and their order,
+types, defaults, return encodings). It is a separate line from the release ``VERSION`` above and the two are not
+compared: bug fixes, speedups and docs ship new releases while the contract stays where it is; each release ships
+exactly one contract, and one contract can ship in many releases.
+
+The contract starts at 0.1.0 and, during 0.x, grows as follows (from 1.0.0 on, ordinary semver: breaking raises the
+major number, compatible additions the minor one):
+
+- **Breaking** (a function or parameter removed; a parameter renamed, reordered, retyped or given another default;
+  a required parameter added; a return encoding changed): 0.y.z → 0.(y+1).0
+- **Compatible** (a function added; an optional parameter appended; descriptions edited): 0.y.z → 0.y.(z+1)
+- **Interface unchanged**: no change
+
+When a PR changes the contract, CI's ``contract/check_version.py`` compares it with the target branch and fails if the
+version did not grow as above. The old 3.x numbering is retired: 0.1.0 is the same interface as 3.4.0.
+
 Building the docs
 =================
 

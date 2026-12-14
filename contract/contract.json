@@ -1,7 +1,8 @@
 {
   "contract": "libfinance",
-  "version": "3.4.0",
+  "version": "0.1.0",
   "notes": [
+    "version: the interface's own version, apart from the release VERSION (a release names the contract it ships; many releases can ship one contract). 0.x: a breaking change raises the minor number (0.1.x -> 0.2.0), a compatible one the patch number; contract/check_version.py enforces it. Was 3.4.0 before the 0.x numbering, the same interface.",
     "functions: what users call, the same name, parameters (order and defaults) and meaning in every client language.",
     "wire: the RPC functions a libfinance server serves; clients call only these. `returns` is how the answer is encoded.",
     "target: the data family capability (<namespace>.<method>) that serves a wire function; the server gives the function the target's parameters and exposure policy. null: served by the server itself (ping, describe_capabilities, live quotes) or by nothing yet.",
