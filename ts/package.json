@@ -1,6 +1,6 @@
 {
   "name": "@libfinance/client",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "libfinance HTTP + WebSocket client for browsers and Node: data functions over HTTPS, live quotes over wss",
   "type": "module",
   "main": "./dist/index.js",

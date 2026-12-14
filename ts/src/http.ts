@@ -4,6 +4,8 @@
 // and headers, which this file turns into a LibfinanceError or a CallResult. Works on any fetch: browsers,
 // Node >= 18, Deno, Bun, workers.
 
+import { defaultHttpUrl } from "./env.js";
+
 export type Format = "json" | "arrow" | "arrow-zstd";
 
 /** A table answered as JSON: column names and rows (one array per row, in column order). */
@@ -13,8 +15,9 @@ export interface Table {
 }
 
 export interface ClientOptions {
-  /** e.g. "https://libfinance.tech:8443" (no trailing /v1). */
-  baseUrl: string;
+  /** e.g. "https://libfinance.tech:8443" (no trailing /v1). Default: LIBFINANCE_HTTP_URL, else
+   *  https://libfinance.tech:8443. */
+  baseUrl?: string;
   /** A fetch implementation; defaults to globalThis.fetch. */
   fetch?: typeof fetch;
   /** Extra headers on every request. */
@@ -100,9 +103,8 @@ export class HttpClient {
   private readonly headers: Record<string, string>;
   private readonly timeoutMs: number;
 
-  constructor(options: ClientOptions) {
-    if (!options || !options.baseUrl) throw new TypeError("baseUrl is required, e.g. https://libfinance.tech:8443");
-    this.baseUrl = options.baseUrl.replace(/\/+$/, "");
+  constructor(options: ClientOptions = {}) {
+    this.baseUrl = (options.baseUrl || defaultHttpUrl()).replace(/\/+$/, "");
     const f = options.fetch ?? (globalThis as { fetch?: typeof fetch }).fetch;
     if (!f) throw new TypeError("no fetch: pass options.fetch (Node < 18)");
     this.fetchImpl = f.bind(globalThis);

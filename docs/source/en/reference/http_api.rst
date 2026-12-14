@@ -163,19 +163,31 @@ or the ``ws`` package). One typed method per server function, generated from ``c
 
 ..  code-block:: typescript
 
-    import { LibfinanceClient, QuoteStream, rowsToObjects } from "@libfinance/client";
+    import { get_price, QuoteStream, rowsToObjects } from "@libfinance/client";
 
-    const client = new LibfinanceClient({ baseUrl: "https://libfinance.tech:8443" });
-    const bars = await client.get_price({ order_book_ids: "600519.XSHG", start_date: "2026-12-01", end_date: "2026-12-05" });
+    const bars = await get_price({ order_book_ids: "600519.XSHG", start_date: "2026-12-01", end_date: "2026-12-05" });
     console.log(rowsToObjects(bars.data), bars.quota);
 
     const stream = new QuoteStream({
-      url: "wss://libfinance.tech:9443/",
-      getTicket: async () => (await client.issue_quote_ticket()).data,
       subscribe: ["600519.XSHG"],
       onRecords: (records) => records.forEach((r) => console.log(r.order_book_id, r.data.last_price)),
     });
     stream.start();
+
+As in Python there is no client to create: the default one is made on the first call and connects to
+``https://libfinance.tech:8443``; ``QuoteStream`` connects to ``wss://libfinance.tech:9443/`` and takes its tickets
+from the default client. To use another server:
+
+..  code-block:: typescript
+
+    // Node / Deno / Bun: environment variables, no code change (read on the first call)
+    //   LIBFINANCE_HTTP_URL=http://127.0.0.1:8081  LIBFINANCE_WS_URL=ws://127.0.0.1:9001/  node app.js
+    // Browsers have no environment; set it in code:
+    import { init_client } from "@libfinance/client";
+    init_client({ baseUrl: "http://127.0.0.1:8081" });          // later calls use it; also takes fetch, headers, timeoutMs
+
+To talk to several servers at once, make clients yourself: ``new LibfinanceClient({ baseUrl })``, whose methods match
+the functions above.
 
 
 Self-signed certificate

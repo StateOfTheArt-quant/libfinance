@@ -12,6 +12,9 @@
 //
 // Protocol reference: dynamics docs/websocket.md.
 
+import { get_client } from "./default.js";
+import { defaultWsUrl } from "./env.js";
+
 export interface QuoteGrant {
   markets?: string[];
   max_conns?: number;
@@ -66,10 +69,10 @@ export interface WebSocketLike {
 export type WebSocketFactory = new (url: string, protocols?: string | string[]) => WebSocketLike;
 
 export interface QuoteStreamOptions {
-  /** e.g. "wss://libfinance.tech:9443/". */
-  url: string;
-  /** A fresh ticket, e.g. `() => client.issue_quote_ticket().then((r) => r.data)`. */
-  getTicket: () => Promise<QuoteTicket | string>;
+  /** Default: LIBFINANCE_WS_URL, else wss://libfinance.tech:9443/. */
+  url?: string;
+  /** A fresh ticket. Default: issue_quote_ticket on the default client (see init_client). */
+  getTicket?: () => Promise<QuoteTicket | string>;
   /** Codes to subscribe once logged in (and again after every reconnect). */
   subscribe?: string[];
   onRecords?: (records: QuoteRecord[]) => void;
@@ -104,7 +107,7 @@ const RETRY_WITH_NEW_TICKET = new Set([21, 22]);
 const OPEN = 1;
 
 export class QuoteStream {
-  private readonly opts: QuoteStreamOptions;
+  private readonly opts: QuoteStreamOptions & Required<Pick<QuoteStreamOptions, "url" | "getTicket">>;
   private readonly WS: WebSocketFactory;
   private ws: WebSocketLike | null = null;
   private state: QuoteState = "idle";
@@ -117,8 +120,12 @@ export class QuoteStream {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private ticketRetries = 0;
 
-  constructor(options: QuoteStreamOptions) {
-    this.opts = options;
+  constructor(options: QuoteStreamOptions = {}) {
+    this.opts = {
+      ...options,
+      url: options.url || defaultWsUrl(),
+      getTicket: options.getTicket ?? (async () => (await get_client().issue_quote_ticket()).data),
+    };
     const WS = options.WebSocket ?? (globalThis as { WebSocket?: WebSocketFactory }).WebSocket;
     if (!WS) throw new TypeError("no WebSocket: pass options.WebSocket (Node < 22: the `ws` package)");
     this.WS = WS;
