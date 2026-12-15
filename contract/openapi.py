@@ -195,6 +195,10 @@ def operation(name, spec, types, caps, contract=None):
         op["x-libfinance-target"] = spec["target"]
     if cap.get("limits"):
         op["x-libfinance-limits"] = cap["limits"]
+    present = next((fn.get("present") for fn in (contract or {}).get("functions", []) if fn["name"] == name), None)
+    if present:
+        # what every client does to this answer for its users (rename columns, index, records as a table)
+        op["x-libfinance-present"] = present
     return op
 
 

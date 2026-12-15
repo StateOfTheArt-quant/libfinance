@@ -1,6 +1,6 @@
-"""``.. lf-examples:: <function>``: a function's examples, in Python and C++, with their real output.
+"""``.. lf-examples:: <function>``: a function's examples, in Python, C++ and TypeScript, with their real output.
 
-Reads the snapshots ``update_examples.py`` writes (``_shared/examples/{python,cpp}.json``): for each
+Reads the snapshots ``update_examples.py`` writes (``_shared/examples/{python,cpp,ts}.json``): for each
 example a title, then one tab per language (Python first; the choice of language is kept across the
 page and the site) with the code and what it printed. An example without a snapshot is left out with
 a warning -- the page never shows code that has not run, or an error in place of output.
@@ -19,16 +19,21 @@ from sphinx.util.docutils import SphinxDirective
 
 STORE = pathlib.Path(__file__).resolve().parent / "examples"
 REPO = pathlib.Path(__file__).resolve().parents[2]
-LANGUAGES = (("python", "Python", "python"), ("cpp", "C++", "cpp"))
+LANGUAGES = (("python", "Python", "python"), ("cpp", "C++", "cpp"), ("ts", "TypeScript", "typescript"))
 LABELS = {
     "zh": {"output": "输出", "note": "输出由 ``docs/_shared/update_examples.py`` 运行示例脚本生成：数据版本 ``{data}``，{date}。",
            "download": "下载示例脚本", "setup": "Python 用 ``import libfinance as lf``；C++ 用 ``namespace lf = libfinance;``，"
-                                                   "``show()`` 等打印辅助见 ``docs/examples/cpp/show.hpp``。"},
+                                                   "``show()`` 等打印辅助见 ``docs/examples/cpp/show.hpp``；TypeScript 用 "
+                                                   "``import * as lf from \"@stateoftheart-quant/libfinance\"``，函数返回 "
+                                                   "``{data, notices, ...}``，``show()`` 等打印辅助见 ``docs/examples/ts/show.ts``。"},
     "en": {"output": "Output", "note": "Output produced by ``docs/_shared/update_examples.py`` running the example scripts: "
                                        "data version ``{data}``, {date}.",
            "download": "Download the example scripts", "setup": "Python uses ``import libfinance as lf``; C++ uses "
                                                                   "``namespace lf = libfinance;``, with ``show()`` and the other "
-                                                                  "printing helpers in ``docs/examples/cpp/show.hpp``."},
+                                                                  "printing helpers in ``docs/examples/cpp/show.hpp``; TypeScript "
+                                                                  "uses ``import * as lf from \"@stateoftheart-quant/libfinance\"``, "
+                                                                  "the functions return ``{data, notices, ...}``, and its "
+                                                                  "``show()`` helpers are in ``docs/examples/ts/show.ts``."},
 }
 logger = logging.getLogger(__name__)
 

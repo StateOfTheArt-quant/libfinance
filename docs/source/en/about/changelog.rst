@@ -4,6 +4,16 @@ Changelog
 
 Only changes that alter the behaviour of **existing code** are listed.
 
+0.1.14 (2026-12-15)
+===================
+
+- TypeScript: **tables have the Python and C++ clients' shape.** The generated functions present answers by the
+  contract's ``present`` rules: ``get_price``'s ``session_date`` column is renamed ``datetime``; Python's index
+  columns (``order_book_id, datetime``, ``order_book_id, date``, ``order_book_id, quarter``) come first;
+  ``list_factor_libraries`` returns a ``{columns, rows}`` table instead of a list of records. Code reading
+  ``session_date`` should read ``datetime``. ``client.call()`` and the bytes of ``{format: "arrow"}`` are unchanged:
+  the server's table.
+
 0.1.12 (2026-11-17)
 ===================
 

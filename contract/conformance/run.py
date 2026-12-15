@@ -1,8 +1,13 @@
-"""Conformance: the Python client, the C++ client and plain HTTP give the same answers, against the same server.
+"""Conformance: the Python client, the C++ client, the TypeScript client and plain HTTP give the same answers,
+against the same server.
 
     LIBFINANCE_HOST=127.0.0.1 LIBFINANCE_PORT=8080 \
         python contract/conformance/run.py [--call cpp/build/tools/libfinance-call] [--http http://127.0.0.1:8081] \
-            [--only get_price]
+            [--ts http://127.0.0.1:8081] [--only get_price]
+
+--ts runs the built TypeScript client (ts/dist, `npm run build` first) through ts_call.mjs: its answers are
+compared as they are, after the client's own presentation, where --http applies the contract's present rules
+in this file.
 
 The Python answer is the reference (what a TCP user gets). --http posts the same arguments to /v1/<function>
 and must give the same table, values, error and notices (the X-Libfinance-Notice headers) -- HTTP and TCP
@@ -194,7 +199,13 @@ def by_column(table):
     return {name: [row[i] for row in table["rows"]] for i, name in enumerate(table["columns"])}
 
 
+#: integers beyond 2**53 (nanosecond timestamps) are read as doubles in JavaScript: equal when they round alike
+_EXACT = 2 ** 53
+
+
 def same(a, b):
+    if (type(a) is int and type(b) is int and max(abs(a), abs(b)) > _EXACT):
+        return float(a) == float(b)
     if isinstance(a, float) or isinstance(b, float):
         if isinstance(a, (int, float)) and isinstance(b, (int, float)) and not isinstance(a, bool):
             return math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-12)
@@ -267,14 +278,52 @@ def present(name, value, contract):
     """What the clients do to the wire answer for their users (contract functions[].present): column renames,
     a list of records as a table, one instrument as a list (C++ and the comparison always use lists)."""
     rules = next((f.get("present") or {} for f in contract["functions"] if f["name"] == name), {})
+    return as_list(name, apply_rules(value, rules))
+
+
+def as_list(name, value):
+    """One instrument as a list: C++ always answers a list, and the comparison uses lists."""
+    if name == "instruments" and isinstance(value, dict) and "order_book_id" in value:
+        return [value]
+    return value
+
+
+def apply_rules(value, rules):
     if isinstance(value, dict) and "columns" in value and rules.get("rename"):
         value = dict(value, columns=[rules["rename"].get(c, c) for c in value["columns"]])
     if rules.get("records") and isinstance(value, list):
         columns = rules["records"]
         value = {"columns": columns, "rows": [[item.get(c) for c in columns] for item in value]}
-    if name == "instruments" and isinstance(value, dict) and "order_book_id" in value:
-        value = [value]
     return value
+
+
+class TsSide:
+    """The TypeScript client, one node process for all cases (ts_call.mjs)."""
+
+    def __init__(self, base, cafile=None):
+        env = dict(os.environ)
+        if cafile:
+            env["NODE_EXTRA_CA_CERTS"] = cafile
+        self.base, self.env = base, env
+        self.script = str(pathlib.Path(__file__).with_name("ts_call.mjs"))
+        self.proc = subprocess.Popen(["node", self.script, base], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                     text=True, env=env)
+
+    def names(self):
+        done = subprocess.run(["node", self.script, self.base, "--list"], capture_output=True, text=True, env=self.env)
+        return set(done.stdout.split())
+
+    def __call__(self, name, args):
+        self.proc.stdin.write(json.dumps({"name": name, "args": args}) + "\n")
+        self.proc.stdin.flush()
+        line = self.proc.stdout.readline()
+        if not line:
+            return ("crash", self.proc.poll()), []
+        reply = json.loads(line)
+        if "error" in reply:
+            kind, message = reply["error"]
+            return ("error", (kind, str(message).rstrip())), reply.get("notices", [])
+        return ("ok", by_column(as_list(name, http_plain(reply["ok"])))), reply.get("notices", [])
 
 
 def http_side(base, name, args, cafile=None, contract=None):
@@ -300,24 +349,44 @@ def http_side(base, name, args, cafile=None, contract=None):
     return answer, [__import__("urllib.parse").parse.unquote(n) for n in notices]
 
 
+#: live answers: fields that move between the sides' calls (a quote's data_time is refreshed as time passes)
+LIVE_FIELDS = {"get_last_quotes": ("data_time",)}
+
+
+def without_live(name, answer):
+    fields = LIVE_FIELDS.get(name)
+    if not fields or answer[0] != "ok" or not isinstance(answer[1], dict):
+        return answer
+    return (answer[0], {code: ({k: v for k, v in q.items() if k not in fields} if isinstance(q, dict) else q)
+                        for code, q in answer[1].items()})
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--call", help="cpp/build/tools/libfinance-call (the C++ side)")
     parser.add_argument("--http", help="base URL of the same server's HTTP port (the HTTP side)")
+    parser.add_argument("--ts", help="base URL for the TypeScript client (ts/dist, built) -- the TypeScript side")
     parser.add_argument("--cafile", help="CA for a self-signed HTTPS server")
     parser.add_argument("--only", help="run the cases of one function")
     opts = parser.parse_args()
 
     contract = json.loads((ROOT / "contract" / "contract.json").read_text())
     declared = {entry["name"] for entry in contract["functions"]}
-    if not (opts.call or opts.http):
-        parser.error("give --call, --http or both")
+    if not (opts.call or opts.http or opts.ts):
+        parser.error("give --call, --http, --ts or several")
     sides = []
     if opts.call:
         sides.append(("c++", lambda name, args: cpp_side(opts.call, name, args)))
     if opts.http:
         sides.append(("http", lambda name, args: http_side(opts.http, name, args, opts.cafile, contract)))
     failures = 0
+    if opts.ts:
+        ts = TsSide(opts.ts, opts.cafile)
+        sides.append(("ts", ts))
+        missing = declared - ts.names()
+        if missing:
+            failures += 1
+            print("DIFF  TypeScript client lacks contract functions: {}".format(sorted(missing)))
     implemented = (set(subprocess.run([opts.call, "--list"], capture_output=True, text=True).stdout.split())
                    if opts.call else declared)
     if implemented != declared:
@@ -332,7 +401,8 @@ def main():
         if opts.only and name != opts.only:
             continue
         want, want_warned = python_side(name, args)
-        answers = [(label, *side(name, args)) for label, side in sides]
+        want = without_live(name, want)
+        answers = [(label, without_live(name, got), warned) for label, side in sides for got, warned in [side(name, args)]]
         differing = [(label, got, got_warned) for label, got, got_warned in answers
                      if not (same(list(want), list(got)) and sorted(want_warned) == sorted(got_warned))]
         failures += bool(differing)

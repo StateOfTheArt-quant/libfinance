@@ -5,7 +5,7 @@
   <img alt="libfinance" src="https://raw.githubusercontent.com/StateOfTheArt-quant/libfinance/main/docs/_shared/_static/img/libfinance_logo.svg" width="300">
 </picture>
 
-**面向量化研究与回测的金融数据接口 —— A 股与美股一套术语，Python 与 C++ 一套函数**
+**面向量化研究与回测的金融数据接口 —— A 股与美股一套术语，Python、C++ 与 TypeScript 一套函数**
 
 [![PyPI](https://img.shields.io/pypi/v/libfinance?style=flat-square&logo=pypi&logoColor=white&label=PyPI)](https://pypi.org/project/libfinance/)
 [![docs zh-cn](https://img.shields.io/readthedocs/libfinance?style=flat-square&logo=readthedocs&logoColor=white&label=docs%20zh-cn)](https://libfinance.readthedocs.io/zh-cn/latest/)
@@ -22,16 +22,16 @@
 
 ---
 
-量化研究的结论依赖历史数据，而历史数据有三类常见的失真：证券代码会更名、复用，不同市场之间还会重号；财务报表在披露后会被修订，回测若读取最新版本，就用上了当时无从获得的信息；分红、拆股等公司行动改变价格的可比性，复权口径不一致会直接扭曲收益。研究与生产又常常分别使用 Python 与 C++，两套接口的细微差别会让同一策略在迁移后得到不同的结果。
+量化研究的结论依赖历史数据，而历史数据有三类常见的失真：证券代码会更名、复用，不同市场之间还会重号；财务报表在披露后会被修订，回测若读取最新版本，就用上了当时无从获得的信息；分红、拆股等公司行动改变价格的可比性，复权口径不一致会直接扭曲收益。研究与生产又常常分别使用 Python、C++ 与 TypeScript，几套接口的细微差别会让同一策略在迁移后得到不同的结果。
 
-`libfinance` 是面向量化研究与回测的金融数据客户端，覆盖 A 股与美股，提供 Python 与 C++ 两种实现。它以统一的证券标识、按时点（point-in-time）的数据版本和逐事件计算的复权因子组织行情、证券目录、交易日历、公司行动、股本、财务、行业 / 指数 / 主题成分与日频因子等数据；两个市场、两种语言遵循同一份接口契约，调用方式一致，差异只来自数据本身。
+`libfinance` 是面向量化研究与回测的金融数据客户端，覆盖 A 股与美股，提供 Python、C++ 与 TypeScript 三种实现。它以统一的证券标识、按时点（point-in-time）的数据版本和逐事件计算的复权因子组织行情、证券目录、交易日历、公司行动、股本、财务、行业 / 指数 / 主题成分与日频因子等数据；两个市场、三种语言遵循同一份接口契约，调用方式一致，差异只来自数据本身。
 
 数据设计的四条约定：
 
 - **统一的证券标识符** —— `<trading_code>.<namespace>`，如 `600000.XSHG`、`000001.XSHE`、`AAPL.US`。命名空间区分不同市场的同号代码，代码按历史时点解析，更名与代码复用不会串到别的证券。
 - **point-in-time 机制 `as_of`** —— 按历史时点还原证券池、选取当时已披露的财务版本，避免未来信息与幸存者偏差。
 - **高质量的复权因子 `exfactor`** —— 由公司行动逐事件计算，提供不复权、前复权、后复权三种口径；`get_ex_factor` 给出单次与累计因子，价格的每一次调整都可追溯。
-- **Python 与 C++ 统一的函数设计** —— 两种客户端按同一份契约（`contract/contract.json`）实现，函数名、参数顺序与默认值、校验与报错、返回的列一一对应；同一组调用经两种客户端发给同一服务端逐项比对。
+- **Python、C++ 与 TypeScript 统一的函数设计** —— 三种客户端按同一份契约（`contract/contract.json`）实现，函数名、参数与默认值、校验与报错、返回的列一一对应；同一组调用经三种客户端与裸 HTTP 发给同一服务端逐项比对。
 
 ## 安装
 
@@ -49,6 +49,8 @@ pip install -e .
 
 > [!TIP]
 > **使用 C++？** C++ 客户端与 Python 版函数一一对应，通过 CMake `FetchContent` 引入项目，依赖 Apache Arrow C++。安装、构建与示例见 [cpp/README.md](https://github.com/StateOfTheArt-quant/libfinance/blob/main/cpp/README.md)。
+>
+> **使用 TypeScript / JavaScript？** `npm install @stateoftheart-quant/libfinance`：函数与 Python 版一一对应，走 HTTPS，零运行时依赖，浏览器与 Node 通用。见 [ts/README.md](https://github.com/StateOfTheArt-quant/libfinance/blob/main/ts/README.md)。
 
 ## 快速开始
 
@@ -105,6 +107,18 @@ order_book_id datetime
 AAPL.US       2024-03-01  179.55  179.66  73563100       NaN
               2024-03-04  176.15  175.10  81510101       NaN
               2024-03-05  170.76  170.12  95132400       NaN
+```
+
+同一次查询的 TypeScript 写法，数值与上表相同（`limit_up` 为 `null`）：
+
+```ts
+import { get_price } from "@stateoftheart-quant/libfinance";
+
+const bars = await get_price({ order_book_ids: ["600000.XSHG", "AAPL.US"], start_date: "2024-03-01",
+                               end_date: "2024-03-05", fields: ["open", "close", "volume", "limit_up"],
+                               adjust_type: "none" });
+bars.data.columns;   // ['order_book_id', 'datetime', 'open', 'close', 'volume', 'limit_up']
+bars.data.rows[0];   // ['600000.XSHG', '2024-03-01', 7.13, 7.11, 29431801, 7.87]
 ```
 
 `adjust_type="none"` 取当天的真实成交价；不传时默认前复权（`"pre"`），见[价格口径](https://libfinance.readthedocs.io/zh-cn/latest/data/price.html)。
@@ -183,7 +197,7 @@ get_trading_dates("2024-01-01", "2024-01-31", market="us")   # 不涉及具体�
 | [统一的证券标识符](https://libfinance.readthedocs.io/zh-cn/latest/concepts/security_identifiers.html) | 区分市场、证券身份及历史代码，准确关联不同数据 |
 | [point-in-time 机制 as_of](https://libfinance.readthedocs.io/zh-cn/latest/concepts/point_in_time.html) | 还原历史证券池与可见财报，避免未来信息和幸存者偏差 |
 | [高质量的复权因子 exfactor](https://libfinance.readthedocs.io/zh-cn/latest/concepts/exfactor.html) | 理解公司行动对价格的影响，以及三种价格口径的计算和用途 |
-| [Python 与 C++ 统一的函数设计](https://libfinance.readthedocs.io/zh-cn/latest/concepts/python_cpp.html) | 一份契约约束两种客户端：函数、参数、报错与返回列一一对应，并逐项核对 |
+| [Python、C++ 与 TypeScript 统一的函数设计](https://libfinance.readthedocs.io/zh-cn/latest/concepts/python_cpp.html) | 一份契约约束三种客户端：函数、参数、报错与返回列一一对应，并逐项核对 |
 
 ## 文档与示例
 
@@ -195,7 +209,7 @@ get_trading_dates("2024-01-01", "2024-01-31", market="us")   # 不涉及具体�
 | [🧩 操作指南](https://libfinance.readthedocs.io/zh-cn/latest/howto/index.html) | 取行情面板、PIT 回测、订阅实时行情等成套做法 |
 | [🩺 故障排查](https://libfinance.readthedocs.io/zh-cn/latest/howto/troubleshooting.html) | 按**症状**编排：看到什么现象，就从哪一行开始 |
 
-API 参考按合约信息和交易日历、行情、基本面、行业与指数和主题、公司行动、实时行情、因子分组，每个函数附 Python 与 C++ 两种写法的示例及其真实输出。
+API 参考按合约信息和交易日历、行情、基本面、行业与指数和主题、公司行动、实时行情、因子分组，每个函数附 Python、C++ 与 TypeScript 三种写法的示例及其真实输出。
 
 ## 社区
 
@@ -210,7 +224,7 @@ API 参考按合约信息和交易日历、行情、基本面、行业与指数�
 | 目录 | 内容 |
 | --- | --- |
 | `contract/` | 各语言客户端共同遵守的契约：公开函数（名称、参数顺序与默认值、返回）与它们调用的服务端函数 |
-| `contract/conformance/` | 同一组调用分别经 Python 与 C++ 客户端发给同一个服务端，逐项比对答案 |
+| `contract/conformance/` | 同一组调用分别经 Python、C++、TypeScript 客户端与裸 HTTP 发给同一个服务端，逐项比对答案 |
 | `python/` | Python 客户端（PyPI 上的 `libfinance`） |
 | `cpp/` | C++ 客户端 |
 | `docs/` | 文档（中英双语） |
