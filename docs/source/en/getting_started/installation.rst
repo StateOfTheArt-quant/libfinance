@@ -12,6 +12,13 @@ light. This page installs the Python client; its dependencies -- ``pandas``, ``n
     with CMake ``FetchContent`` and needs Apache Arrow C++. Installing, building and examples:
     `the C++ client guide <https://github.com/StateOfTheArt-quant/libfinance/blob/main/cpp/readme_en.md>`_.
 
+.. tip::
+
+    **Using TypeScript / JavaScript?** ``npm install @stateoftheart-quant/libfinance``. The functions match the
+    Python ones one for one, over HTTPS, with no runtime dependencies, in browsers and Node (>= 18). See
+    `the TypeScript client guide <https://github.com/StateOfTheArt-quant/libfinance/blob/main/ts/README.md>`_
+    and :doc:`../reference/http_api`.
+
 With pip
 ========
 

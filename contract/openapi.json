@@ -2268,7 +2268,16 @@
      }
     },
     "x-libfinance-returns": "dataframe",
-    "x-libfinance-target": "daybar.get_price"
+    "x-libfinance-target": "daybar.get_price",
+    "x-libfinance-present": {
+     "rename": {
+      "session_date": "datetime"
+     },
+     "index": [
+      "order_book_id",
+      "datetime"
+     ]
+    }
    }
   },
   "/v1/get_price_coverage": {
@@ -3975,7 +3984,13 @@
      }
     },
     "x-libfinance-returns": "dataframe",
-    "x-libfinance-target": "financialstatement.get_pit_financials_ex"
+    "x-libfinance-target": "financialstatement.get_pit_financials_ex",
+    "x-libfinance-present": {
+     "index": [
+      "order_book_id",
+      "quarter"
+     ]
+    }
    }
   },
   "/v1/get_financial_metrics": {
@@ -4176,7 +4191,13 @@
      }
     },
     "x-libfinance-returns": "dataframe",
-    "x-libfinance-target": "financialmetrics.get_financial_metrics"
+    "x-libfinance-target": "financialmetrics.get_financial_metrics",
+    "x-libfinance-present": {
+     "index": [
+      "order_book_id",
+      "date"
+     ]
+    }
    }
   },
   "/v1/get_factor_exposure": {
@@ -4391,6 +4412,12 @@
       "arg_name": "auth_level",
       "value": 0
      }
+    },
+    "x-libfinance-present": {
+     "index": [
+      "order_book_id",
+      "date"
+     ]
     }
    }
   },
@@ -4536,6 +4563,14 @@
       "arg_name": "auth_level",
       "value": 0
      }
+    },
+    "x-libfinance-present": {
+     "records": [
+      "name",
+      "version",
+      "factors",
+      "description"
+     ]
     }
    }
   },
@@ -6447,7 +6482,13 @@
      }
     },
     "x-libfinance-returns": "dataframe",
-    "x-libfinance-target": "shares.get_shares_panel"
+    "x-libfinance-target": "shares.get_shares_panel",
+    "x-libfinance-present": {
+     "index": [
+      "order_book_id",
+      "date"
+     ]
+    }
    }
   },
   "/v1/get_turnover_rate": {
@@ -6634,7 +6675,13 @@
      }
     },
     "x-libfinance-returns": "dataframe",
-    "x-libfinance-target": "financialmetrics.get_turnover_rate"
+    "x-libfinance-target": "financialmetrics.get_turnover_rate",
+    "x-libfinance-present": {
+     "index": [
+      "order_book_id",
+      "date"
+     ]
+    }
    }
   },
   "/v1/get_last_quotes": {

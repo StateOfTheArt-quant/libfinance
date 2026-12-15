@@ -49,10 +49,12 @@ Requests
 * Omitted arguments take the server's defaults (``default`` in the OpenAPI file).
 * ``GET /healthz`` answers ``ok``; it runs no function and costs no quota.
 
-**HTTP serves the server's functions, which are not exactly the Python client's functions.** Some client
-functions are built on top of server functions: ``get_trading_dates`` and ``is_trading_date`` are computed by
-the client from ``get_trading_calendar``, and ``get_price``'s coverage check runs in the client. HTTP callers
-call the server functions and do such composition themselves. The complete list is in ``contract/openapi.json``;
+**HTTP serves the Python, C++ and TypeScript clients' own functions.** Every public function
+(``get_trading_dates``, ``is_trading_date``, ``get_price`` ...) is the server's function of the same name: checks,
+composition, row order, number types and notices are the server's, and the clients only present the answer for
+their language (the contract's ``functions[].present``: e.g. ``get_price``'s ``session_date`` column is
+``datetime`` in the clients). HTTP callers get the table before presentation. The complete list is in
+``contract/openapi.json``;
 ``ping`` reports ``caller``, the subject your quota is counted on; ``describe_capabilities`` lists every
 capability's parameters and your tier's limits; ``issue_quote_ticket`` issues a live-quote ticket.
 
@@ -133,7 +135,8 @@ Anonymous callers (every HTTP caller), per IP: 25 requests/s with bursts of 200 
 * ``X-Libfinance-Clamped`` (e.g. ``clamp_date_window start_date=2025-12-11``) says a tier limit narrowed the arguments.
 * ``X-Libfinance-Notice`` (one header per notice, UTF-8 percent-encoded: ``decodeURIComponent``) is what the
   server says about the answer: a tier limit in words, codes that are not known, an ``end_date`` beyond
-  coverage. The Python and C++ clients raise the same text as warnings, so the answers match.
+  coverage. The Python and C++ clients raise the same text as warnings, and the TypeScript client returns it
+  in ``notices``, so the answers match.
 * ``X-Libfinance-Data-Version`` names the data release the answer comes from: cache by it.
 * Every function's checks, row order and number types are the server's: HTTP, Python, C++ and TypeScript get the
   same table, the same errors and the same notices for the same arguments.
@@ -194,6 +197,13 @@ from the default client. To use another server:
 
 To talk to several servers at once, make clients yourself: ``new LibfinanceClient({ baseUrl })``, whose methods match
 the functions above.
+
+The JSON tables the functions return have the Python and C++ clients' shape: columns renamed by the contract's
+``present`` rules (``get_price``'s ``session_date`` → ``datetime``), Python's index columns first, and
+``list_factor_libraries``' list of records as a table. ``client.call(name, args)`` returns the wire answer as it is,
+and the bytes of ``{format: "arrow"}`` are the server's table. JavaScript numbers are doubles: integers beyond
+2\ :sup:`53` (live quotes' nanosecond ``data_time``) are rounded to about 256 ns. Every example on the reference
+pages has a TypeScript version with its real output.
 
 
 Self-signed certificate

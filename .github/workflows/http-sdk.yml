@@ -1,10 +1,10 @@
 name: HTTP API (OpenAPI + TS SDK)
 on:
   pull_request:
-    paths: ["contract/**", "ts/**", "VERSION", ".github/workflows/http-sdk.yml"]
+    paths: ["contract/**", "ts/**", "docs/examples/ts/**", "docs/_shared/update_examples.py", "VERSION", ".github/workflows/http-sdk.yml"]
   push:
     branches: [main]
-    paths: ["contract/**", "ts/**", "VERSION", ".github/workflows/http-sdk.yml"]
+    paths: ["contract/**", "ts/**", "docs/examples/ts/**", "docs/_shared/update_examples.py", "VERSION", ".github/workflows/http-sdk.yml"]
 
 jobs:
   check:
@@ -35,3 +35,5 @@ jobs:
           npm test
           npm run check-gen
           npm run check-version
+      - name: the docs' TypeScript examples type-check against the SDK
+        run: python docs/_shared/update_examples.py --typecheck-ts

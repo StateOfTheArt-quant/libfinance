@@ -47,10 +47,10 @@ HTTP 与 WebSocket 接口
 * 省略的参数取服务端默认值（OpenAPI 里的 ``default``\ ）。
 * ``GET /healthz`` 返回 ``ok``\ ，用于探活，不经过任何函数，也不计额度。
 
-**HTTP 上的函数是服务端函数，不完全等于 Python 客户端的函数。**
-有些 Python / C++ 函数是客户端在服务端函数之上组合出来的。例如 ``get_trading_dates``\ 、\ ``is_trading_date``
-都由客户端用 ``get_trading_calendar`` 的结果计算；\ ``get_price`` 的覆盖检查也在客户端。
-HTTP 调用方直接调服务端函数，自己做这类组合。完整清单见 ``contract/openapi.json``\ ，常用的有：
+**HTTP 上的函数就是 Python / C++ / TypeScript 客户端的函数。**\ 每个公开函数（\ ``get_trading_dates``\ 、
+``is_trading_date``\ 、\ ``get_price``\ ……）都是服务端的同名函数：参数检查、组合、行序、数值类型与说明都在服务端，
+客户端只做语言上的呈现（契约 ``functions[].present``\ ：例如 ``get_price`` 的 ``session_date`` 列在客户端叫
+``datetime``\ ）。HTTP 调用方拿到的是呈现之前的表。完整清单见 ``contract/openapi.json``\ ，常用的有：
 
 ..  list-table::
     :header-rows: 1
@@ -200,7 +200,8 @@ HTTP 调用方直接调服务端函数，自己做这类组合。完整清单见
 * 档位限制改写了参数时（如把 ``start_date`` 往后挪），应答带 ``X-Libfinance-Clamped``\ ，例如
   ``clamp_date_window start_date=2025-12-11``\ ，说明返回的数据比请求的范围小。
 * ``X-Libfinance-Notice`` 是服务端对这次答复的说明（档位限制的文字说明、不认识的代码、\ ``end_date`` 超出覆盖），
-  一条一个头，UTF-8 百分号编码（用 ``decodeURIComponent`` 解开）。Python 与 C++ 客户端把同样的文字作为警告给出。
+  一条一个头，UTF-8 百分号编码（用 ``decodeURIComponent`` 解开）。Python 与 C++ 客户端把同样的文字作为警告给出，
+  TypeScript 客户端放在结果的 ``notices`` 里。
 * ``X-Libfinance-Data-Version`` 是答复所用的数据版本，可以按它做缓存。
 * 每个函数的参数检查、行序与数值类型都在服务端：同样的参数，HTTP、Python、C++、TypeScript 拿到同一张表、
   同一个错误、同样的说明。
@@ -273,7 +274,7 @@ TypeScript SDK
     import { get_price, QuoteStream, rowsToObjects } from "@stateoftheart-quant/libfinance";
 
     const bars = await get_price({ order_book_ids: "600519.XSHG", start_date: "2026-12-01", end_date: "2026-12-05" });
-    console.log(rowsToObjects(bars.data), bars.quota);   // [{order_book_id, session_date, open, ...}], {usedBytes, limitBytes}
+    console.log(rowsToObjects(bars.data), bars.quota);   // [{order_book_id, datetime, open, ...}], {usedBytes, limitBytes}
 
     const stream = new QuoteStream({
       subscribe: ["600519.XSHG"],
@@ -296,6 +297,12 @@ TypeScript SDK
 
 错误抛 ``LibfinanceError``\ ，带 ``status``\ 、\ ``code``\ 、\ ``kind``\ 、\ ``reason``\ 、\ ``retryAfter``\ ；
 ``error.retryable`` 表示原样重试是否有意义。表格要 Arrow 时传 ``{format: "arrow"}``\ ，得到 ``ArrayBuffer``\ 。
+
+函数返回的 JSON 表与 Python、C++ 客户端同形：按契约的 ``present`` 规则改列名（\ ``get_price`` 的 ``session_date``
+→ ``datetime``\ ）、把 Python 的索引列放在最前、\ ``list_factor_libraries`` 的记录列表换成表。
+``client.call(name, args)`` 返回不经呈现的线上答复；\ ``{format: "arrow"}`` 的字节也是服务端的原表。
+JavaScript 的数字是双精度，超过 2\ :sup:`53` 的整数（实时行情的纳秒 ``data_time``\ ）会舍入到约 256 ns。
+每个参考页的示例都有 TypeScript 写法与它的真实输出。
 
 
 自签证书

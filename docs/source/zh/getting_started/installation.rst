@@ -10,6 +10,13 @@
     **使用 C++？**\ C++ 客户端与 Python 版函数一一对应，通过 CMake ``FetchContent`` 引入项目，依赖 Apache Arrow C++。
     安装、构建与示例见 `C++ 客户端说明 <https://github.com/StateOfTheArt-quant/libfinance/blob/main/cpp/README.md>`_\ 。
 
+..  tip::
+
+    **使用 TypeScript / JavaScript？**\ ``npm install @stateoftheart-quant/libfinance``\ 。函数与 Python 版一一对应，
+    走 HTTPS，零运行时依赖，浏览器与 Node（≥ 18）通用。说明见
+    `TypeScript 客户端说明 <https://github.com/StateOfTheArt-quant/libfinance/blob/main/ts/README.md>`_
+    与 :doc:`../reference/http_api`\ 。
+
 用 pip 安装
 ===========
 

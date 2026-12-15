@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Run the reference pages' example scripts (docs/examples/) and record what each example printed.
 
-The reference pages show, for every example, its code and its real output in Python and in C++. They
-read them from snapshots this script writes (docs/_shared/examples/{python,cpp}.json), never from the
+The reference pages show, for every example, its code and its real output in Python, C++ and TypeScript.
+They read them from snapshots this script writes (docs/_shared/examples/{python,cpp,ts}.json), never from the
 scripts directly, so a page always shows code together with the output that code produced:
 
 * an example is updated only when it ran without error and printed something;
@@ -19,11 +19,18 @@ Examples are marked the same way in both languages, with the same title::
       ...
     }  // [/all_instruments.1]
 
+    {  // [all_instruments.1] 目录全貌：按类型与市场计数         (docs/examples/ts/02_instrument.ts)
+      ...
+    }  // [/all_instruments.1]
+
 Usage (from the repository root)::
 
     python docs/_shared/update_examples.py --host libfinance.tech --port 8080
     python docs/_shared/update_examples.py --cpp-docker <image with Arrow C++ and a compiler>
-    python docs/_shared/update_examples.py --only python            # or: --only cpp
+    python docs/_shared/update_examples.py --only python            # or: --only cpp, --only ts
+    python docs/_shared/update_examples.py --only ts --http-url https://libfinance.tech:8443 --cafile ca.pem
+
+TypeScript runs this repository's client (ts/dist: build it first, `cd ts && npm run build`) over HTTP.
 
 Exit status 1 when any example failed (the others are still written).
 """
@@ -55,8 +62,12 @@ CPP_END = re.compile(r"^\s*\}\s*// \[/(?P<name>[a-z_]+\.\d+)\]\s*$")
 BEGIN, FAILED = "\x1e", "\x15"
 
 
+LANGS = ("python", "cpp", "ts")
+SUFFIX = {"python": ".py", "cpp": ".cpp", "ts": ".ts"}
+
+
 def scripts(lang: str) -> list[pathlib.Path]:
-    suffix = ".py" if lang == "python" else ".cpp"
+    suffix = SUFFIX[lang]
     return sorted(p for p in (EXAMPLES / lang).glob(f"[0-9][0-9]_*{suffix}") if p.stem not in SKIPPED)
 
 
@@ -204,6 +215,60 @@ def run_cpp(paths: list[pathlib.Path], parsed: dict, env: dict, docker: str | No
     return results
 
 
+def instrument_ts(path: pathlib.Path) -> str:
+    """The module with each example in its own try block, its output preceded by a marker."""
+    out = []
+    for line in path.read_text().splitlines():
+        opened, closed = CPP_START.match(line), CPP_END.match(line)
+        if opened:
+            out.append(f'{opened["indent"]}{{ console.log("\\x1e{opened["name"]}"); try {{')
+        elif closed:
+            out.append('  } catch (e: any) { console.log("\\x15" + (e?.kind ?? e?.name ?? "Error") + ": " + (e?.message ?? e)); } }')
+        else:
+            out.append(line)
+    return "\n".join(out) + "\n"
+
+
+TS_CONFIG = {"compilerOptions": {"target": "ES2022", "module": "NodeNext", "moduleResolution": "NodeNext",
+                                 "strict": True, "skipLibCheck": True, "outDir": "out", "rootDir": "."},
+             "include": ["*.ts"]}
+
+
+def run_ts(paths: list[pathlib.Path], parsed: dict, env: dict, timeout: int, run: bool = True) -> dict | None:
+    """Type-check and run the instrumented examples against this repository's TypeScript client (ts/dist).
+    With run=False only type-check: None when they do, else the failures."""
+    every = {name for path in paths for name in parsed[path]}
+    tsc = REPO / "ts" / "node_modules" / ".bin" / "tsc"
+    if not (REPO / "ts" / "dist" / "index.js").exists() or not tsc.exists():
+        return {name: {"ok": False, "error": "ts/dist or tsc missing: cd ts && npm ci && npm run build"} for name in every}
+    results: dict = {}
+    with tempfile.TemporaryDirectory() as tmp:
+        work = pathlib.Path(tmp)
+        shutil.copy(EXAMPLES / "ts" / "show.ts", work / "show.ts")
+        for path in paths:
+            (work / path.name).write_text(instrument_ts(path))
+        (work / "package.json").write_text('{"type": "module"}\n')
+        (work / "tsconfig.json").write_text(json.dumps(TS_CONFIG))
+        package = work / "node_modules" / "@stateoftheart-quant"
+        package.mkdir(parents=True)
+        (package / "libfinance").symlink_to(REPO / "ts", target_is_directory=True)
+        done = subprocess.run([str(tsc), "-p", str(work)], capture_output=True, text=True, timeout=timeout)
+        if done.returncode != 0:
+            print("TypeScript examples do not type-check:\n  " + "\n  ".join(done.stdout.splitlines()[:20]), file=sys.stderr)
+            return {name: {"ok": False, "error": "the TypeScript examples did not type-check"} for name in every}
+        if not run:
+            return None
+        for path in paths:
+            try:
+                ran = subprocess.run(["node", str(work / "out" / (path.stem + ".js"))], env=env, capture_output=True,
+                                     text=True, timeout=timeout, cwd=work)
+                stdout = ran.stdout
+            except subprocess.TimeoutExpired:
+                stdout = ""
+            results.update(split_output(stdout, parsed[path]))
+    return results
+
+
 # ---------------------------------------------------------------- snapshots
 
 def server_info(env: dict) -> dict:
@@ -246,41 +311,59 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--host", default=os.environ.get("LIBFINANCE_HOST", "libfinance.tech"))
     parser.add_argument("--port", default=os.environ.get("LIBFINANCE_PORT", "8080"))
-    parser.add_argument("--only", choices=["python", "cpp"])
+    parser.add_argument("--only", choices=list(LANGS))
+    parser.add_argument("--http-url", default=os.environ.get("LIBFINANCE_HTTP_URL", "https://libfinance.tech:8443"),
+                        help="the same server's HTTP address, for the TypeScript examples")
+    parser.add_argument("--cafile", help="CA of a self-signed HTTPS server (TypeScript examples)")
     parser.add_argument("--cpp-docker", metavar="IMAGE",
                         help="build and run the C++ examples in this image (Arrow C++, cmake, a compiler)")
     parser.add_argument("--timeout", type=int, default=1800)
+    parser.add_argument("--typecheck-ts", action="store_true",
+                        help="only type-check the TypeScript examples against ts/dist (no server, writes nothing)")
     args = parser.parse_args()
 
+    if args.typecheck_ts:
+        paths = scripts("ts")
+        parsed_ts = {path: parse(path, "ts")[1] for path in paths}
+        failed_ts = run_ts(paths, parsed_ts, dict(os.environ), args.timeout, run=False)
+        print("TypeScript examples type-check" if failed_ts is None else next(iter(failed_ts.values()))["error"])
+        return 0 if failed_ts is None else 1
+
     env = dict(os.environ, LIBFINANCE_HOST=args.host, LIBFINANCE_PORT=str(args.port),
-               PYTHONPATH=str(REPO / "python") + os.pathsep + os.environ.get("PYTHONPATH", ""))
+               PYTHONPATH=str(REPO / "python") + os.pathsep + os.environ.get("PYTHONPATH", ""),
+               LIBFINANCE_HTTP_URL=args.http_url)
+    if args.cafile:
+        env["NODE_EXTRA_CA_CERTS"] = os.path.abspath(args.cafile)
     today = _dt.date.today().isoformat()
     info = server_info(env)
     print(f"server {info['server']} (version {info['server_version']}, data {info['data_version']})")
 
-    parsed = {lang: {} for lang in ("python", "cpp")}
+    parsed = {lang: {} for lang in LANGS}
     preambles = {}
     for lang in parsed:
         for path in scripts(lang):
             preambles[path], parsed[lang][path] = parse(path, lang)
     titles = {lang: {n: e["title"] for ex in parsed[lang].values() for n, e in ex.items()} for lang in parsed}
-    for name in sorted(set(titles["python"]) ^ set(titles["cpp"])):
-        print(f"warning: {name} is in one language only", file=sys.stderr)
-    for name in sorted(set(titles["python"]) & set(titles["cpp"])):
-        if titles["python"][name] != titles["cpp"][name]:
-            print(f"warning: {name} has different titles: {titles['python'][name]!r} / {titles['cpp'][name]!r}",
-                  file=sys.stderr)
+    for other in ("cpp", "ts"):
+        for name in sorted(set(titles["python"]) ^ set(titles[other])):
+            print(f"warning: {name} is not in both python and {other}", file=sys.stderr)
+        for name in sorted(set(titles["python"]) & set(titles[other])):
+            if titles["python"][name] != titles[other][name]:
+                print(f"warning: {name} has different titles: {titles['python'][name]!r} / {titles[other][name]!r}",
+                      file=sys.stderr)
 
     failed = False
-    for lang in ("python", "cpp"):
+    for lang in LANGS:
         if args.only and args.only != lang:
             continue
         results: dict = {}
         if lang == "python":
             for path, examples in parsed[lang].items():
                 results.update(run_python(path, examples, preambles[path], env, args.timeout))
-        else:
+        elif lang == "cpp":
             results = run_cpp(list(parsed[lang]), parsed[lang], env, args.cpp_docker, args.timeout)
+        else:
+            results = run_ts(list(parsed[lang]), parsed[lang], env, args.timeout)
         report = update(lang, parsed[lang], results, info, today)
         print(f"{lang}: {len(report['updated'])} updated, {len(report['kept'])} kept, "
               f"{len(report['missing'])} without a snapshot, {len(report['removed'])} removed")

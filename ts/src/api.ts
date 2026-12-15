@@ -205,8 +205,8 @@ export function get_factor_exposure(params?: P.GetFactorExposureParams, options?
 /** 列出因子库：[{name, version, factors, description}]。
  * 
  * POST /v1/list_factor_libraries, on the default client. */
-export function list_factor_libraries<T = unknown>(params: P.ListFactorLibrariesParams = {}, options: CallOptions = {}): Promise<CallResult<T>> {
-  return get_client().list_factor_libraries<T>(params, options);
+export function list_factor_libraries(params: P.ListFactorLibrariesParams = {}, options: CallOptions = {}): Promise<CallResult<Table>> {
+  return get_client().list_factor_libraries(params, options);
 }
 
 /** 列出因子全名；给出 library 只列该库。

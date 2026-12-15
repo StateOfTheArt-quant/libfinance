@@ -1,0 +1,692 @@
+{
+ "all_instruments.1": {
+  "title": "目录全貌：按类型与市场计数",
+  "code": "countBy((await lf.all_instruments()).data, \"type\", \"market\");",
+  "output": "index  CN  1004\nindex  US  8\nindustry  CN  608\nindustry  US  2386\nstock  CN  5582\nstock  US  5350\ntheme  CN  375",
+  "script": "docs/examples/ts/02_instrument.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "all_instruments.2": {
+  "title": "A 股股票：source 是上市交易所",
+  "code": "show((await lf.all_instruments({ type: \"stock\", market: \"cn\" })).data);",
+  "output": "order_book_id  type   market  name      exchange  source\n688669.XSHG    stock  CN      聚石化学  XSHG      XSHG\n603052.XSHG    stock  CN      可川科技  XSHG      XSHG\n600298.XSHG    stock  CN      安琪酵母  XSHG      XSHG\n601007.XSHG    stock  CN      金陵饭店  XSHG      XSHG\n688339.XSHG    stock  CN      亿华通    XSHG      XSHG\n...\n[5582 rows x 6 columns]",
+  "script": "docs/examples/ts/02_instrument.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "all_instruments.3": {
+  "title": "中证指数公司（CSI）发布的指数",
+  "code": "show((await lf.all_instruments({ type: \"index\", source: \"CSI\" })).data);",
+  "output": "order_book_id  type   market  name      exchange  source\n000987.XSHG    index  CN      全指材料  null      CSI\n000836.XSHG    index  CN      成长7030  null      CSI\n000977.XSHG    index  CN      内地低碳  null      CSI\n000834.XSHG    index  CN      价值7030  null      CSI\n399966.XSHE    index  CN      800证保   null      CSI\n...\n[178 rows x 6 columns]",
+  "script": "docs/examples/ts/02_instrument.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "all_instruments.4": {
+  "title": "申万（SW）行业：source 是分类体系",
+  "code": "show((await lf.all_instruments({ type: \"industry\", source: \"SW\" })).data);",
+  "output": "order_book_id  type      market  name        exchange  source\n110000.SW      industry  CN      农林牧渔    null      SW\n110100.SW      industry  CN      种植业      null      SW\n110101.SW      industry  CN      种子        null      SW\n110102.SW      industry  CN      粮食种植    null      SW\n110103.SW      industry  CN      其他种植业  null      SW\n...\n[608 rows x 6 columns]",
+  "script": "docs/examples/ts/02_instrument.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "all_instruments.5": {
+  "title": "THS 主题，仅 A 股",
+  "code": "show((await lf.all_instruments({ type: \"theme\" })).data);",
+  "output": "order_book_id  type   market  name        exchange  source\n300008.THS     theme  CN      新能源汽车  null      THS\n300013.THS     theme  CN      大飞机      null      THS\n300018.THS     theme  CN      参股保险    null      THS\n300019.THS     theme  CN      网络游戏    null      THS\n300023.THS     theme  CN      食品安全    null      THS\n...\n[375 rows x 6 columns]",
+  "script": "docs/examples/ts/02_instrument.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "all_instruments.6": {
+  "title": "一次取几种类型：type 给列表",
+  "code": "countBy((await lf.all_instruments({ type: [\"index\", \"industry\"], market: \"cn\" })).data, \"type\", \"source\");",
+  "output": "index  CNI  110\nindex  CSI  178\nindex  SZSE  2\nindustry  SW  608",
+  "script": "docs/examples/ts/02_instrument.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "all_instruments.7": {
+  "title": "历史时点：申万 2021 年改版前后的行业数",
+  "code": "const before = (await lf.all_instruments({ type: \"industry\", source: \"SW\", as_of: \"2020-01-02\" })).data;\nconst after = (await lf.all_instruments({ type: \"industry\", source: \"SW\", as_of: \"2022-04-15\" })).data;\nconsole.log(before.rows.length, after.rows.length);",
+  "output": "400 608",
+  "script": "docs/examples/ts/02_instrument.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "count_trading_dates.1": {
+  "title": "只要样本数时直接计数",
+  "code": "show((await lf.count_trading_dates({ start_date: \"2024-01-01\", end_date: \"2024-01-31\", market: \"cn\" })).data);",
+  "output": "22",
+  "script": "docs/examples/ts/01_calendar.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_all_trading_dates.1": {
+  "title": "当前日历包含的全部交易日",
+  "code": "const { data: dates } = await lf.get_all_trading_dates({ market: \"cn\" });\nconsole.log(dates.length, dates[0].slice(0, 10), dates[dates.length - 1].slice(0, 10));",
+  "output": "8797 1990-12-19 2026-12-31",
+  "script": "docs/examples/ts/01_calendar.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_allotments.1": {
+  "title": "一只股票的配股事件",
+  "code": "show((await lf.get_allotments({ order_book_ids: \"600000.XSHG\" })).data, 0);",
+  "output": "order_book_id  exchange  ex_date  ratio  raw_ratio_text  subscription_price  price_status  currency  realized_proportion  record_date  expiration_date\n[0 rows x 11 columns]",
+  "script": "docs/examples/ts/05_corporate_actions.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_allotments.2": {
+  "title": "窗口内没有配股时返回空表",
+  "code": "show((await lf.get_allotments({ order_book_ids: \"600000.XSHG\", start_date: \"2024-01-01\", end_date: \"2024-12-31\" })).data, 0);",
+  "output": "order_book_id  exchange  ex_date  ratio  raw_ratio_text  subscription_price  price_status  currency  realized_proportion  record_date  expiration_date\n[0 rows x 11 columns]",
+  "script": "docs/examples/ts/05_corporate_actions.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_calendar_coverage.1": {
+  "title": "A 股日历确认到哪天（不是行情更新到哪天）",
+  "code": "show((await lf.get_calendar_coverage({ market: \"cn\" })).data);",
+  "output": "{\n  \"confirmed_through\": \"2026-12-31\",\n  \"exchanges\": [\n    \"XBSE\",\n    \"XSHE\",\n    \"XSHG\"\n  ],\n  \"history_start\": \"1990-12-01\"\n}",
+  "script": "docs/examples/ts/01_calendar.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_calendar_coverage.2": {
+  "title": "美股日历的覆盖范围",
+  "code": "show((await lf.get_calendar_coverage({ market: \"us\" })).data);",
+  "output": "{\n  \"confirmed_through\": \"2027-12-31\",\n  \"exchanges\": [\n    \"XNAS\",\n    \"XNYS\"\n  ],\n  \"history_start\": \"1929-01-01\"\n}",
+  "script": "docs/examples/ts/01_calendar.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_dividends.1": {
+  "title": "一只股票的全部分红事件",
+  "code": "show((await lf.get_dividends({ order_book_ids: \"600000.XSHG\" })).data);",
+  "output": "order_book_id  exchange  ex_date     dist_kind   marker   cash_per_share  currency  bonus_per_share  transfer_per_share  stock_div_ratio  amount_basis  declaration_date  record_date  payable_date  date_is_convention\n600000.XSHG    XSHG      2000-07-06  CASH        REGULAR  0.15            CNY       0                0.0                 0.0              EVENT_TIME    2000-06-30        2000-07-05   2000-07-06    true\n600000.XSHG    XSHG      2002-08-22  CASH_STOCK  REGULAR  0.20            CNY       0                0.5                 0.5              EVENT_TIME    2002-08-17        2002-08-21   2002-08-27    true\n600000.XSHG    XSHG      2003-06-23  CASH        REGULAR  0.10            CNY       0                0.0                 0.0              EVENT_TIME    2003-06-17        2003-06-20   2003-06-27    true\n600000.XSHG    XSHG      2004-05-20  CASH        REGULAR  0.11            CNY       0                0.0                 0.0              EVENT_TIME    2004-05-15        2004-05-19   2004-05-25    true\n600000.XSHG    XSHG      2005-05-12  CASH        REGULAR  0.12            CNY       0                0.0                 0.0              EVENT_TIME    2005-04-30        2005-05-11   2005-05-16    true\n...\n[26 rows x 15 columns]",
+  "script": "docs/examples/ts/05_corporate_actions.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_dividends.2": {
+  "title": "多只股票、限定日期与字段",
+  "code": "show((await lf.get_dividends({ order_book_ids: [\"600000.XSHG\", \"000001.XSHE\"], start_date: \"2024-01-01\",\n                               end_date: \"2024-06-28\", fields: [\"ex_date\", \"cash_per_share\"] })).data, 0);",
+  "output": "order_book_id  ex_date     cash_per_share\n000001.XSHE    2024-06-14  0.719\n[1 rows x 3 columns]",
+  "script": "docs/examples/ts/05_corporate_actions.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_dividends.3": {
+  "title": "as_of：只看截至那天已知的事件",
+  "code": "show((await lf.get_dividends({ order_book_ids: \"600000.XSHG\", start_date: \"2024-01-01\", end_date: \"2024-06-28\",\n                               fields: [\"ex_date\", \"cash_per_share\"], as_of: \"2024-06-28\" })).data, 0);",
+  "output": "order_book_id  ex_date  cash_per_share\n[0 rows x 3 columns]",
+  "script": "docs/examples/ts/05_corporate_actions.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_dividends.4": {
+  "title": "A 股与美股混在一批",
+  "code": "show((await lf.get_dividends({ order_book_ids: [\"600000.XSHG\", \"AAPL.US\"], start_date: \"2024-01-01\",\n                               end_date: \"2024-12-31\", fields: [\"ex_date\", \"cash_per_share\"] })).data, 0);",
+  "output": "order_book_id  ex_date     cash_per_share\n600000.XSHG    2024-07-18  0.321\nAAPL.US        2024-11-08  0.250\nAAPL.US        2024-08-12  0.250\nAAPL.US        2024-05-10  0.250\nAAPL.US        2024-02-09  0.240\n[5 rows x 3 columns]",
+  "script": "docs/examples/ts/05_corporate_actions.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_ex_factor.1": {
+  "title": "一只股票的除权事件与因子",
+  "code": "show((await lf.get_ex_factor({ order_book_ids: \"600000.XSHG\" })).data);",
+  "output": "ex_date     order_book_id  ex_factor  ex_cum_factor\n2000-07-06  600000.XSHG    1.006502   1.006502\n2002-08-22  600000.XSHG    1.516484   1.526344\n2003-06-23  600000.XSHG    1.008361   1.539106\n2004-05-20  600000.XSHG    1.011853   1.557349\n2005-05-12  600000.XSHG    1.017291   1.584278\n...\n[27 rows x 4 columns]",
+  "script": "docs/examples/ts/04_exfactor.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_ex_factor.2": {
+  "title": "限定窗口（含两端）：累计值不从窗口起点重置",
+  "code": "show((await lf.get_ex_factor({ order_book_ids: \"600000.XSHG\", start_date: \"2023-07-01\", end_date: \"2023-07-31\" })).data, 0);",
+  "output": "ex_date     order_book_id  ex_factor  ex_cum_factor\n2023-07-21  600000.XSHG    1.04507    15.545885\n[1 rows x 4 columns]",
+  "script": "docs/examples/ts/04_exfactor.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_ex_factor.3": {
+  "title": "混合市场：代码自带市场",
+  "code": "show((await lf.get_ex_factor({ order_book_ids: [\"600000.XSHG\", \"AAPL.US\"], start_date: \"2023-01-01\",\n                               end_date: \"2023-12-31\" })).data, 0);",
+  "output": "ex_date     order_book_id  ex_factor  ex_cum_factor\n2023-07-21  600000.XSHG    1.045070   15.545885\n2023-02-10  AAPL.US        1.001527   288.306603\n2023-05-12  AAPL.US        1.001383   288.705390\n2023-08-11  AAPL.US        1.001350   289.095247\n2023-11-10  AAPL.US        1.001317   289.476116\n[5 rows x 4 columns]",
+  "script": "docs/examples/ts/04_exfactor.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_factor_exposure.1": {
+  "title": "Barra CNE5 风格因子：库名展开为 42 列（10 个风格、31 个行业、COUNTRY）",
+  "code": "const { data: f } = await lf.get_factor_exposure({ order_book_ids: [\"600000.XSHG\", \"000001.XSHE\"],\n                                                   factor_names: \"system/barra-cne5\",\n                                                   start_date: \"2026-09-07\", end_date: \"2026-09-10\" });\nconsole.log(f.rows.length, f.columns.length);\nconst first = selectColumns(f, 10, (c) => c.split(\"/\").pop()!);\nshow({ ...first, rows: first.rows.map((r) => r.map((v) => (typeof v === \"number\" ? Math.round(v * 1000) / 1000 : v))) }, 0);",
+  "output": "8 44\norder_book_id  date        SIZE   BETA    MOMENTUM  RESVOL  NLSIZE  BTOP   LIQUIDITY  EARNYILD\n600000.XSHG    2026-09-07  1.466  -2.158  -0.901    0.273   -1.476  3.680  -2.495     4.223\n600000.XSHG    2026-09-08  1.474  -2.151  -0.886    0.264   -1.475  3.672  -2.503     4.214\n600000.XSHG    2026-09-09  1.469  -2.154  -0.907    0.274   -1.481  3.684  -2.496     4.221\n600000.XSHG    2026-09-10  1.464  -2.152  -0.964    0.259   -1.485  3.682  -2.478     4.171\n000001.XSHE    2026-09-07  1.420  -1.937  -0.442    -0.766  -1.469  3.680  -1.710     4.351\n000001.XSHE    2026-09-08  1.437  -1.932  -0.422    -0.741  -1.470  3.672  -1.715     4.341\n000001.XSHE    2026-09-09  1.420  -1.935  -0.413    -0.735  -1.474  3.684  -1.712     4.349\n000001.XSHE    2026-09-10  1.430  -1.934  -0.461    -0.728  -1.479  3.682  -1.699     4.298\n[8 rows x 10 columns]",
+  "script": "docs/examples/ts/11_factors.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_factor_exposure.2": {
+  "title": "原始描述符与标准化后的风格因子混在一次请求里",
+  "code": "show((await lf.get_factor_exposure({\n  order_book_ids: [\"600000.XSHG\", \"600519.XSHG\"],\n  factor_names: [\"system/barra-cne5-descriptor/LNCAP\", \"system/barra-cne5/SIZE\", \"system/barra-cne5/BANKS\"],\n  start_date: \"2026-09-10\", end_date: \"2026-09-10\",\n})).data, 0);",
+  "output": "order_book_id  date        system/barra-cne5-descriptor/LNCAP  system/barra-cne5/SIZE  system/barra-cne5/BANKS\n600000.XSHG    2026-09-10  26.464375                           1.463905                1\n600519.XSHG    2026-09-10  28.105089                           1.463905                0\n[2 rows x 5 columns]",
+  "script": "docs/examples/ts/11_factors.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_factor_exposure.3": {
+  "title": "universe：截面因子在给定的代码上重新标准化，时序因子不变",
+  "code": "const banks = [\"600000.XSHG\", \"000001.XSHE\", \"601398.XSHG\", \"601288.XSHG\", \"600036.XSHG\"];\nshow((await lf.get_factor_exposure({\n  order_book_ids: [\"600000.XSHG\", \"000001.XSHE\"],\n  factor_names: [\"system/barra-cne5/SIZE\", \"system/barra-cne5-descriptor/LNCAP\"],\n  start_date: \"2026-09-10\", end_date: \"2026-09-10\", universe: banks,\n})).data, 0);",
+  "output": "order_book_id  date        system/barra-cne5/SIZE  system/barra-cne5-descriptor/LNCAP\n600000.XSHG    2026-09-10  -1.061550               26.464375\n000001.XSHE    2026-09-10  -1.323651               26.161171\n[2 rows x 4 columns]",
+  "script": "docs/examples/ts/11_factors.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_factor_exposure.4": {
+  "title": "alpha158：当天的截面",
+  "code": "show((await lf.get_factor_exposure({\n  order_book_ids: [\"600000.XSHG\", \"000001.XSHE\", \"600519.XSHG\"],\n  factor_names: [\"system/alpha158/KMID\", \"system/alpha158/ROC5\", \"system/alpha158/STD20\"],\n  start_date: \"2026-09-10\", end_date: \"2026-09-10\",\n})).data, 0);",
+  "output": "order_book_id  date        system/alpha158/KMID  system/alpha158/ROC5  system/alpha158/STD20\n600000.XSHG    2026-09-10  0.014100              0.991444              0.013712\n000001.XSHE    2026-09-10  0.014555              1.002532              0.023610\n600519.XSHG    2026-09-10  -0.004547             1.010699              0.011705\n[3 rows x 5 columns]",
+  "script": "docs/examples/ts/11_factors.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_financial_metrics.1": {
+  "title": "逐交易日的指标：在公告日跳变，其间持平",
+  "code": "show((await lf.get_financial_metrics({ order_book_ids: \"600519.XSHG\", fields: [\"roe_lf\", \"revenue_ttm\"],\n                                       start_date: \"2024-10-28\", end_date: \"2024-11-01\" })).data, 0);",
+  "output": "order_book_id  date        roe_lf    revenue_ttm\n600519.XSHG    2024-10-28  0.266621  165201382180.390015\n600519.XSHG    2024-10-29  0.266621  165201382180.390015\n600519.XSHG    2024-10-30  0.266621  165201382180.390015\n600519.XSHG    2024-10-31  0.266621  165201382180.390015\n600519.XSHG    2024-11-01  0.266621  165201382180.390015\n[5 rows x 4 columns]",
+  "script": "docs/examples/ts/07_financials.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_financial_metrics.2": {
+  "title": "A 股与美股同一套公式；省略日期取最近一个交易日",
+  "code": "show((await lf.get_financial_metrics({ order_book_ids: [\"600519.XSHG\", \"AAPL.US\"],\n                                       fields: [\"net_profit_growth_lyr\", \"debt_to_assets_lf\"] })).data, 0);",
+  "output": "order_book_id  date        net_profit_growth_lyr  debt_to_assets_lf\n600519.XSHG    2026-12-15  -0.002715              0.119016\nAAPL.US        2026-12-15  0.180029               0.722918\n[2 rows x 4 columns]",
+  "script": "docs/examples/ts/07_financials.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_index_constituents.1": {
+  "title": "沪深 300 在 2024-06-28 的成分",
+  "code": "showList((await lf.get_index_constituents<string[]>({ order_book_id: \"000300.XSHG\", as_of: \"2024-06-28\" })).data);",
+  "output": "300 [\"000001.XSHE\",\"000002.XSHE\",\"000063.XSHE\",\"000100.XSHE\",\"000157.XSHE\"]",
+  "script": "docs/examples/ts/09_index.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_index_constituents.2": {
+  "title": "省略 as_of：已确认的最新成分",
+  "code": "showList((await lf.get_index_constituents<string[]>({ order_book_id: \"SPX.US\" })).data);",
+  "output": "504 [\"A.US\",\"AAPL.US\",\"ABBV.US\",\"ABNB.US\",\"ABT.US\"]",
+  "script": "docs/examples/ts/09_index.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_index_weights.1": {
+  "title": "成分权重与 methodology；非月末日按复权收益率漂移",
+  "code": "const { data: weights } = await lf.get_index_weights({ order_book_id: \"000300.XSHG\", as_of: \"2024-06-28\" });\nshow(weights);\nconsole.log(column<number>(weights, \"weight\").reduce((a, b) => a + (b ?? 0), 0));",
+  "output": "order_book_id  weight   methodology      source  basis   date        quality_flags\n000001.XSHE    0.00555  VENDOR_SNAPSHOT  CSI     origin  2024-06-28  []\n000002.XSHE    0.00266  VENDOR_SNAPSHOT  CSI     origin  2024-06-28  []\n000063.XSHE    0.00502  VENDOR_SNAPSHOT  CSI     origin  2024-06-28  []\n000100.XSHE    0.00457  VENDOR_SNAPSHOT  CSI     origin  2024-06-28  []\n000157.XSHE    0.00215  VENDOR_SNAPSHOT  CSI     origin  2024-06-28  []\n...\n[300 rows x 7 columns]\n0.9999999999999999",
+  "script": "docs/examples/ts/09_index.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_industry_constituents.1": {
+  "title": "申万银行业（480000.SW）的成分",
+  "code": "showList((await lf.get_industry_constituents<string[]>({ order_book_id: \"480000.SW\", as_of: \"2024-06-28\" })).data);",
+  "output": "42 [\"000001.XSHE\",\"001227.XSHE\",\"002142.XSHE\",\"002807.XSHE\",\"002839.XSHE\"]",
+  "script": "docs/examples/ts/08_industry.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_industry_weights.1": {
+  "title": "行业成分的权重与 methodology",
+  "code": "show((await lf.get_industry_weights({ order_book_id: \"480000.SW\", as_of: \"2024-06-28\" })).data);",
+  "output": "order_book_id  weight   methodology           source  effective_from  effective_to\n000001.XSHE    0.02381  derived_equal_weight  SW      2021-12-10      null\n001227.XSHE    0.02381  derived_equal_weight  SW      2021-12-10      null\n002142.XSHE    0.02381  derived_equal_weight  SW      2021-12-10      null\n002807.XSHE    0.02381  derived_equal_weight  SW      2021-12-10      null\n002839.XSHE    0.02381  derived_equal_weight  SW      2021-12-10      null\n...\n[42 rows x 6 columns]",
+  "script": "docs/examples/ts/08_industry.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_instrument_indices.1": {
+  "title": "一只 A 股、一只美股所属的指数",
+  "code": "show((await lf.get_instrument_indices({ order_book_ids: [\"600000.XSHG\", \"AAPL.US\"], as_of: \"2024-06-28\" })).data, 10);",
+  "output": "order_book_id  related_order_book_id  source  market  level\n600000.XSHG    000300.XSHG            CSI     CN      null\n600000.XSHG    000906.XSHG            CSI     CN      null\n600000.XSHG    000922.XSHG            CSI     CN      null\nAAPL.US        DJIA.US                SPDJI   US      null\nAAPL.US        NDX.US                 NASDAQ  US      null\nAAPL.US        SPX.US                 SPDJI   US      null\n[6 rows x 5 columns]",
+  "script": "docs/examples/ts/09_index.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_instrument_indices.2": {
+  "title": "只看中证指数公司（CSI）发布的指数",
+  "code": "show((await lf.get_instrument_indices({ order_book_ids: \"600000.XSHG\", source: \"CSI\", as_of: \"2024-06-28\" })).data, 0);",
+  "output": "order_book_id  related_order_book_id  source  market  level\n600000.XSHG    000300.XSHG            CSI     CN      null\n600000.XSHG    000906.XSHG            CSI     CN      null\n600000.XSHG    000922.XSHG            CSI     CN      null\n[3 rows x 5 columns]",
+  "script": "docs/examples/ts/09_index.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_instrument_industry.1": {
+  "title": "申万一级行业",
+  "code": "show((await lf.get_instrument_industry({ order_book_ids: [\"000001.XSHE\", \"600000.XSHG\"], source: \"SW\", level: 1,\n                                         as_of: \"2024-06-28\" })).data, 0);",
+  "output": "order_book_id  related_order_book_id  source  market  level\n000001.XSHE    480000.SW              SW      CN      1\n600000.XSHG    480000.SW              SW      CN      1\n[2 rows x 5 columns]",
+  "script": "docs/examples/ts/08_industry.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_instrument_industry.2": {
+  "title": "省略 source 与 level：全部分类体系、全部层级",
+  "code": "show((await lf.get_instrument_industry({ order_book_ids: \"600000.XSHG\", as_of: \"2024-06-28\" })).data, 0);",
+  "output": "order_book_id  related_order_book_id  source  market  level\n600000.XSHG    480000.SW              SW      CN      1\n600000.XSHG    480300.SW              SW      CN      2\n600000.XSHG    480301.SW              SW      CN      3\n[3 rows x 5 columns]",
+  "script": "docs/examples/ts/08_industry.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_instrument_themes.1": {
+  "title": "证券当前所属的主题",
+  "code": "show((await lf.get_instrument_themes({ order_book_ids: [\"600000.XSHG\", \"000001.XSHE\"], source: \"THS\" })).data, 10);",
+  "output": "order_book_id  related_order_book_id  source  market  level\n000001.XSHE    300900.THS             THS     CN      null\n000001.XSHE    301636.THS             THS     CN      null\n000001.XSHE    309124.THS             THS     CN      null\n600000.XSHG    300900.THS             THS     CN      null\n600000.XSHG    301377.THS             THS     CN      null\n600000.XSHG    301490.THS             THS     CN      null\n600000.XSHG    309124.THS             THS     CN      null\n[7 rows x 5 columns]",
+  "script": "docs/examples/ts/10_theme.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_n_trading_dates_until.1": {
+  "title": "截至周一（含）的最近 5 个交易日",
+  "code": "show((await lf.get_n_trading_dates_until({ date: \"2024-01-08\", n: 5 })).data);",
+  "output": "[2024-01-02, 2024-01-03, 2024-01-04, 2024-01-05, 2024-01-08] (5 days)",
+  "script": "docs/examples/ts/01_calendar.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_n_trading_dates_until.2": {
+  "title": "截至周日：从此前最近的交易日往回数",
+  "code": "show((await lf.get_n_trading_dates_until({ date: \"2024-01-07\", n: 5 })).data);",
+  "output": "[2023-12-29, 2024-01-02, 2024-01-03, 2024-01-04, 2024-01-05] (5 days)",
+  "script": "docs/examples/ts/01_calendar.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_next_trading_date.1": {
+  "title": "严格晚于输入日的下一个交易日",
+  "code": "show((await lf.get_next_trading_date({ date: \"2024-01-05\" })).data);",
+  "output": "2024-01-08",
+  "script": "docs/examples/ts/01_calendar.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_next_trading_date.2": {
+  "title": "n=3：往后第三个交易日",
+  "code": "show((await lf.get_next_trading_date({ date: \"2024-01-05\", n: 3 })).data);",
+  "output": "2024-01-10",
+  "script": "docs/examples/ts/01_calendar.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_pit_financials_ex.1": {
+  "title": "最新可见版本",
+  "code": "show((await lf.get_pit_financials_ex({ order_book_ids: \"600000.XSHG\", fields: [\"total_operating_revenue\", \"net_income_parent\"],\n                                       start_quarter: \"2024q1\", end_quarter: \"2024q3\" })).data, 0);",
+  "output": "order_book_id  quarter  info_date   total_operating_revenue  net_income_parent  if_adjusted\n600000.XSHG    2024q1   2025-04-30  45328000000              17421000000        1\n600000.XSHG    2024q2   2026-08-28  88248000000              26988000000        1\n600000.XSHG    2024q3   2025-10-31  129839000000             35223000000        1\n[3 rows x 6 columns]",
+  "script": "docs/examples/ts/07_financials.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_pit_financials_ex.2": {
+  "title": "as_of：只用截至那天已披露的信息",
+  "code": "show((await lf.get_pit_financials_ex({ order_book_ids: \"600000.XSHG\", fields: [\"net_income_parent\"], start_quarter: \"2024q1\",\n                                       end_quarter: \"2024q3\", as_of: \"2024-11-01\", statements: \"latest\" })).data, 0);",
+  "output": "order_book_id  quarter  info_date   net_income_parent  if_adjusted\n600000.XSHG    2024q1   2024-04-30  17421000000        0\n600000.XSHG    2024q2   2024-10-31  26988000000        0\n600000.XSHG    2024q3   2024-10-31  35223000000        0\n[3 rows x 5 columns]",
+  "script": "docs/examples/ts/07_financials.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_pit_financials_ex.3": {
+  "title": "statements=\"all\"：当时可见的全部修订版本",
+  "code": "show((await lf.get_pit_financials_ex({ order_book_ids: [\"600000.XSHG\", \"AAPL.US\"], fields: [\"net_income_parent\"],\n                                       start_quarter: \"2024q1\", end_quarter: \"2024q3\", as_of: \"2024-11-01\",\n                                       statements: \"all\" })).data, 0);",
+  "output": "order_book_id  quarter  info_date                   net_income_parent  if_adjusted\n600000.XSHG    2024q1   2024-04-30                  17421000000        0\n600000.XSHG    2024q2   2024-08-20                  26988000000        0\n600000.XSHG    2024q2   2024-10-31                  26988000000        0\n600000.XSHG    2024q3   2024-10-31                  35223000000        0\nAAPL.US        2024q1   2024-05-02T18:04:25.000000  57552000000        0\nAAPL.US        2024q2   2024-08-01T18:03:34.000000  79000000000        0\nAAPL.US        2024q3   2024-11-01T06:01:36.000000  93736000000        0\n[7 rows x 5 columns]",
+  "script": "docs/examples/ts/07_financials.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_previous_trading_date.1": {
+  "title": "严格早于输入日的上一个交易日",
+  "code": "show((await lf.get_previous_trading_date({ date: \"2024-01-08\" })).data);",
+  "output": "2024-01-05",
+  "script": "docs/examples/ts/01_calendar.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_previous_trading_date.2": {
+  "title": "n=3：往前第三个交易日，不是减三天",
+  "code": "show((await lf.get_previous_trading_date({ date: \"2024-01-08\", n: 3 })).data);",
+  "output": "2024-01-03",
+  "script": "docs/examples/ts/01_calendar.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_price.1": {
+  "title": "单只股票的收盘价与成交量（默认前复权）",
+  "code": "show((await lf.get_price({ order_book_ids: \"000001.XSHE\", start_date: \"2024-03-01\", end_date: \"2024-03-11\",\n                           fields: [\"close\", \"volume\"] })).data, 0);",
+  "output": "order_book_id  datetime    close  volume\n000001.XSHE    2024-03-01  10.49  182810290\n000001.XSHE    2024-03-04  10.33  165592954\n000001.XSHE    2024-03-05  10.43  181731907\n000001.XSHE    2024-03-06  10.33  134564016\n000001.XSHE    2024-03-07  10.38  201616589\n000001.XSHE    2024-03-08  10.38  111397428\n000001.XSHE    2024-03-11  10.47  121067298\n[7 rows x 4 columns]",
+  "script": "docs/examples/ts/03_daybar.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_price.2": {
+  "title": "股票与指数混在一批",
+  "code": "show((await lf.get_price({ order_book_ids: [\"000001.XSHE\", \"000300.XSHG\"], start_date: \"2024-03-01\",\n                           end_date: \"2024-03-05\", fields: [\"open\", \"high\", \"low\", \"close\"] })).data, 0);",
+  "output": "order_book_id  datetime    open       high       low        close\n000001.XSHE    2024-03-01  10.5900    10.6000    10.4300    10.4900\n000001.XSHE    2024-03-04  10.4500    10.5000    10.3200    10.3300\n000001.XSHE    2024-03-05  10.3000    10.4700    10.2600    10.4300\n000300.XSHG    2024-03-01  3515.0587  3544.3595  3503.4590  3537.8038\n000300.XSHG    2024-03-04  3538.3660  3548.6901  3519.7599  3540.8686\n000300.XSHG    2024-03-05  3524.9644  3570.6935  3519.0816  3565.5143\n[6 rows x 6 columns]",
+  "script": "docs/examples/ts/03_daybar.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_price.3": {
+  "title": "复权方式：不复权、前复权、后复权",
+  "code": "for (const adjust_type of [\"none\", \"pre\", \"post\"]) {\n  console.log(adjust_type);\n  show((await lf.get_price({ order_book_ids: \"600519.XSHG\", start_date: \"2024-03-01\", end_date: \"2024-03-05\",\n                             fields: [\"close\", \"volume\"], adjust_type })).data, 0);\n}",
+  "output": "none\norder_book_id  datetime    close    volume\n600519.XSHG    2024-03-01  1685.06  2686796\n600519.XSHG    2024-03-04  1676.30  2648477\n600519.XSHG    2024-03-05  1695.10  3623837\n[3 rows x 4 columns]\npre\norder_book_id  datetime    close    volume\n600519.XSHG    2024-03-01  1685.06  2686796\n600519.XSHG    2024-03-04  1676.30  2648477\n600519.XSHG    2024-03-05  1695.10  3623837\n[3 rows x 4 columns]\npost\norder_book_id  datetime    close         volume\n600519.XSHG    2024-03-01  13610.044179  332652.297690\n600519.XSHG    2024-03-04  13539.290623  327908.021088\n600519.XSHG    2024-03-05  13691.136154  448667.373519\n[3 rows x 4 columns]",
+  "script": "docs/examples/ts/03_daybar.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_price.4": {
+  "title": "排除停牌日",
+  "code": "show((await lf.get_price({ order_book_ids: \"000001.XSHE\", start_date: \"2024-03-01\", end_date: \"2024-03-11\",\n                           fields: [\"close\"], skip_suspended: true })).data, 0);",
+  "output": "order_book_id  datetime    close\n000001.XSHE    2024-03-01  10.49\n000001.XSHE    2024-03-04  10.33\n000001.XSHE    2024-03-05  10.43\n000001.XSHE    2024-03-06  10.33\n000001.XSHE    2024-03-07  10.38\n000001.XSHE    2024-03-08  10.38\n000001.XSHE    2024-03-11  10.47\n[7 rows x 3 columns]",
+  "script": "docs/examples/ts/03_daybar.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_price.5": {
+  "title": "美股：代码自带市场",
+  "code": "show((await lf.get_price({ order_book_ids: [\"AAPL.US\", \"NVDA.US\"], start_date: \"2026-03-02\", end_date: \"2026-03-04\",\n                           fields: [\"close\", \"volume\"] })).data, 0);",
+  "output": "order_book_id  datetime    close   volume\nAAPL.US        2026-03-02  264.72  41827946\nAAPL.US        2026-03-03  263.75  38568921\nAAPL.US        2026-03-04  262.52  39803119\nNVDA.US        2026-03-02  182.48  209095331\nNVDA.US        2026-03-03  180.05  178099430\nNVDA.US        2026-03-04  183.04  177731200\n[6 rows x 4 columns]",
+  "script": "docs/examples/ts/03_daybar.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_price_coverage.1": {
+  "title": "行情覆盖到哪天：按证券类型与交易所给出",
+  "code": "show((await lf.get_price_coverage<Coverage>({ market: \"cn\" })).data.stock);",
+  "output": "{\n  \"XBSE\": {\n    \"adjust_cutoff\": \"2026-12-15\",\n    \"end\": \"2026-12-14\",\n    \"raw_end\": \"2026-12-14\",\n    \"start\": \"2021-11-15\"\n  },\n  \"XSHE\": {\n    \"adjust_cutoff\": \"2026-12-15\",\n    \"end\": \"2026-12-14\",\n    \"raw_end\": \"2026-12-14\",\n    \"start\": \"2000-01-04\"\n  },\n  \"XSHG\": {\n    \"adjust_cutoff\": \"2026-12-15\",\n    \"end\": \"2026-12-14\",\n    \"raw_end\": \"2026-12-14\",\n    \"start\": \"2000-01-04\"\n  }\n}",
+  "script": "docs/examples/ts/03_daybar.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_price_coverage.2": {
+  "title": "最近 5 个有行情的交易日：以覆盖上界为终点",
+  "code": "const end = (await lf.get_price_coverage<Coverage>({ market: \"cn\" })).data.stock.XSHE.end;\nconst { data: dates } = await lf.get_n_trading_dates_until({ date: end, n: 5, market: \"cn\" });\nshow((await lf.get_price({ order_book_ids: \"000001.XSHE\", start_date: dates[0], end_date: dates[dates.length - 1],\n                           fields: [\"close\"] })).data, 0);",
+  "output": "order_book_id  datetime    close\n000001.XSHE    2026-12-08  12.19\n000001.XSHE    2026-12-09  12.08\n000001.XSHE    2026-12-10  12.09\n000001.XSHE    2026-12-11  12.10\n000001.XSHE    2026-12-14  11.96\n[5 rows x 3 columns]",
+  "script": "docs/examples/ts/03_daybar.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_shares.1": {
+  "title": "一只股票的全部股本字段",
+  "code": "show((await lf.get_shares({ order_book_ids: \"600000.XSHG\" })).data);",
+  "output": "order_book_id  date        free_float_shares  issued_shares  preferred_shares  restricted_shares  shares_outstanding  tradable_shares\n600000.XSHG    2026-09-14  10334374982        33305838300    0                 0                  null                33305838300\n600000.XSHG    2026-09-15  10334374982        33305838300    0                 0                  null                33305838300\n600000.XSHG    2026-09-16  10334374982        33305838300    0                 0                  null                33305838300\n600000.XSHG    2026-09-17  10334374982        33305838300    0                 0                  null                33305838300\n600000.XSHG    2026-09-18  10334374982        33305838300    0                 0                  null                33305838300\n...\n[60 rows x 8 columns]",
+  "script": "docs/examples/ts/06_shares.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_shares.2": {
+  "title": "多只股票、限定窗口与字段",
+  "code": "show((await lf.get_shares({ order_book_ids: [\"000001.XSHE\", \"600000.XSHG\"], start_date: \"2024-06-24\",\n                            end_date: \"2024-06-28\", fields: [\"issued_shares\", \"tradable_shares\"] })).data, 0);",
+  "output": "order_book_id  date        issued_shares  tradable_shares\n000001.XSHE    2024-06-24  19405918198    19405546950\n000001.XSHE    2024-06-25  19405918198    19405546950\n000001.XSHE    2024-06-26  19405918198    19405546950\n000001.XSHE    2024-06-27  19405918198    19405546950\n000001.XSHE    2024-06-28  19405918198    19405546950\n600000.XSHG    2024-06-24  29352177224    29352177224\n600000.XSHG    2024-06-25  29352177224    29352177224\n600000.XSHG    2024-06-26  29352177224    29352177224\n600000.XSHG    2024-06-27  29352177224    29352177224\n600000.XSHG    2024-06-28  29352177224    29352177224\n[10 rows x 4 columns]",
+  "script": "docs/examples/ts/06_shares.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_shares.3": {
+  "title": "单日截面：开始日等于结束日",
+  "code": "show((await lf.get_shares({ order_book_ids: [\"000001.XSHE\", \"600000.XSHG\"], start_date: \"2024-06-28\",\n                            end_date: \"2024-06-28\", fields: [\"tradable_shares\", \"free_float_shares\"] })).data, 0);",
+  "output": "order_book_id  date        tradable_shares  free_float_shares\n000001.XSHE    2024-06-28  19405546950      8160427512\n600000.XSHG    2024-06-28  29352177224      10802152115\n[2 rows x 4 columns]",
+  "script": "docs/examples/ts/06_shares.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_spinoffs.1": {
+  "title": "美股分拆及其估值口径",
+  "code": "show((await lf.get_spinoffs({ order_book_ids: \"MMM.US\", start_date: \"2024-01-01\", end_date: \"2024-12-31\" })).data, 0);",
+  "output": "order_book_id  exchange  ex_date     child_symbol  ratio_child_per_parent  valuation_price  valuation_basis  valuation_source  d_spin_per_share\nMMM.US         XNYS      2024-04-01  null          null                    null             null             CRSP_CIZ          17.275\n[1 rows x 9 columns]",
+  "script": "docs/examples/ts/05_corporate_actions.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_splits.1": {
+  "title": "一只 A 股的全部拆股事件：ratio_from 股变为 ratio_to 股",
+  "code": "show((await lf.get_splits({ order_book_ids: \"600000.XSHG\" })).data, 0);",
+  "output": "order_book_id  exchange  ex_date     event_type  ratio_from  ratio_to  ratio_is_reconstructed  legal_form  record_date  payable_date  effective_time\n600000.XSHG    XSHG      2006-05-12  SPLIT       10          13        false                   null        2006-05-10   2006-05-12    null\n[1 rows x 11 columns]",
+  "script": "docs/examples/ts/05_corporate_actions.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_splits.2": {
+  "title": "拆股（美股）",
+  "code": "show((await lf.get_splits({ order_book_ids: \"NVDA.US\", start_date: \"2024-01-01\", end_date: \"2024-12-31\" })).data, 0);",
+  "output": "order_book_id  exchange  ex_date     event_type  ratio_from  ratio_to  ratio_is_reconstructed  legal_form  record_date  payable_date  effective_time\nNVDA.US        XNAS      2024-06-10  SPLIT       1           10        true                    null        2024-06-06   2024-06-07    null\n[1 rows x 11 columns]",
+  "script": "docs/examples/ts/05_corporate_actions.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_theme_constituents.1": {
+  "title": "一个主题的成分",
+  "code": "showList((await lf.get_theme_constituents<string[]>({ order_book_id: \"300008.THS\" })).data);",
+  "output": "1069 [\"000009.XSHE\",\"000021.XSHE\",\"000030.XSHE\",\"000049.XSHE\",\"000062.XSHE\"]",
+  "script": "docs/examples/ts/10_theme.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_trading_dates.1": {
+  "title": "区间内的 A 股交易日",
+  "code": "show((await lf.get_trading_dates({ start_date: \"2024-01-01\", end_date: \"2024-01-31\", market: \"cn\" })).data);",
+  "output": "[2024-01-02, 2024-01-03, 2024-01-04, 2024-01-05, 2024-01-08, 2024-01-09, 2024-01-10, 2024-01-11, 2024-01-12, 2024-01-15, 2024-01-16, 2024-01-17, 2024-01-18, 2024-01-19, 2024-01-22, 2024-01-23, 2024-01-24, 2024-01-25, 2024-01-26, 2024-01-29, 2024-01-30, 2024-01-31] (22 days)",
+  "script": "docs/examples/ts/01_calendar.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "get_trading_dates.2": {
+  "title": "同一区间换成美股，交易日不同",
+  "code": "show((await lf.get_trading_dates({ start_date: \"2024-01-01\", end_date: \"2024-01-31\", market: \"us\" })).data);",
+  "output": "[2024-01-02, 2024-01-03, 2024-01-04, 2024-01-05, 2024-01-08, 2024-01-09, 2024-01-10, 2024-01-11, 2024-01-12, 2024-01-16, 2024-01-17, 2024-01-18, 2024-01-19, 2024-01-22, 2024-01-23, 2024-01-24, 2024-01-25, 2024-01-26, 2024-01-29, 2024-01-30, 2024-01-31] (21 days)",
+  "script": "docs/examples/ts/01_calendar.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "instruments.1": {
+  "title": "单个代码：返回一个证券，查不到为 None",
+  "code": "const { data: stock } = await lf.instruments<Instrument>({ order_book_ids: \"000001.XSHE\" });\nconsole.log(stock.order_book_id, stock.name, stock.type, stock.market);",
+  "output": "000001.XSHE 平安银行 stock CN",
+  "script": "docs/examples/ts/02_instrument.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "instruments.2": {
+  "title": "一个列表混合四种类型、两个市场：类型由代码决定",
+  "code": "const codes = [\"000001.XSHE\", \"000300.XSHG\", \"480000.SW\", \"300008.THS\", \"AAPL.US\", \"45.GICS\"];\nfor (const item of (await lf.instruments<Instrument[]>({ order_book_ids: codes })).data)\n  console.log(item.order_book_id, item.type, item.market, item.name);",
+  "output": "000001.XSHE stock CN 平安银行\n000300.XSHG index CN 沪深300\n480000.SW industry CN 银行\n300008.THS theme CN 新能源汽车\nAAPL.US stock US Apple Inc. - Common Stock\n45.GICS industry US Information Technology",
+  "script": "docs/examples/ts/02_instrument.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "instruments.3": {
+  "title": "as_of：按当日有效的身份解析（Meta 在 2022 年仍叫 FB.US）",
+  "code": "for (const item of (await lf.instruments<Instrument[]>({ order_book_ids: [\"FB.US\", \"000300.XSHG\"], as_of: \"2022-04-15\" })).data)\n  console.log(item.order_book_id, item.name);",
+  "output": "FB.US META PLATFORMS INC\n000300.XSHG 沪深300",
+  "script": "docs/examples/ts/02_instrument.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "instruments.4": {
+  "title": "last_known：已退市的代码按最后一次的身份解析",
+  "code": "console.log((await lf.instruments<Instrument | null>({ order_book_ids: \"ATVI.US\" })).data);\nconsole.log((await lf.instruments<Instrument>({ order_book_ids: \"ATVI.US\", last_known: true })).data.name);",
+  "output": "null\nACTIVISION BLIZZARD INC",
+  "script": "docs/examples/ts/02_instrument.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "is_trading_date.1": {
+  "title": "周一开市",
+  "code": "show((await lf.is_trading_date({ date: \"2024-01-08\", market: \"cn\" })).data);",
+  "output": "true",
+  "script": "docs/examples/ts/01_calendar.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "is_trading_date.2": {
+  "title": "周日休市",
+  "code": "show((await lf.is_trading_date({ date: \"2024-01-07\", market: \"cn\" })).data);",
+  "output": "false",
+  "script": "docs/examples/ts/01_calendar.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "list_factor_libraries.1": {
+  "title": "因子库一览",
+  "code": "show((await lf.list_factor_libraries()).data, 0);",
+  "output": "name                          version  factors  description\nsystem/alpha158               v1.0.0   158      Qlib Alpha158: the 158 fields of qlib/contrib/data/loader.py (commit d5379c5), in Qlib order; each refers to its system/qlib factor.\nsystem/barra-cne5             v2.0.0   42       \nsystem/barra-cne5-descriptor  v1.0.0   17       \nsystem/barra-cne6             v1.0.0   36       \nsystem/barra-cne6-descriptor  v1.0.0   36       \nsystem/label                  v2.0.0   15       \nsystem/qlib                   v1.0.0   158      \n[7 rows x 4 columns]",
+  "script": "docs/examples/ts/11_factors.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ },
+ "list_factors.1": {
+  "title": "一个库里的因子全名",
+  "code": "console.log((await lf.list_factors<string[]>({ library: \"system/barra-cne5\" })).data.slice(0, 12));",
+  "output": "[\n  'system/barra-cne5/SIZE@v2.0.0',\n  'system/barra-cne5/BETA@v2.0.0',\n  'system/barra-cne5/MOMENTUM@v2.0.0',\n  'system/barra-cne5/RESVOL@v2.0.0',\n  'system/barra-cne5/NLSIZE@v2.0.0',\n  'system/barra-cne5/BTOP@v2.0.0',\n  'system/barra-cne5/LIQUIDITY@v2.0.0',\n  'system/barra-cne5/EARNYILD@v2.0.0',\n  'system/barra-cne5/GROWTH@v2.0.0',\n  'system/barra-cne5/LEVERAGE@v2.0.0',\n  'system/barra-cne5/AGRICULTURE@v2.0.0',\n  'system/barra-cne5/BASIC_CHEMICALS@v2.0.0'\n]",
+  "script": "docs/examples/ts/11_factors.ts",
+  "generated": "2026-12-14",
+  "server": "libfinance.tech:8080",
+  "server_version": "0.1.4",
+  "data_version": "sha256:5e816b5c52965c7c004a18fd042226df58826c7c65c9d74025eeb2ec27bde09c"
+ }
+}

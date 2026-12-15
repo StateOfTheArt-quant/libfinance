@@ -13,7 +13,7 @@ import { get_price, QuoteStream, LibfinanceError, rowsToObjects } from "@stateof
 
 // 表格：默认 JSON {columns, rows}
 const bars = await get_price({ order_book_ids: ["600519.XSHG"], start_date: "2026-12-01", end_date: "2026-12-05" });
-rowsToObjects(bars.data);          // [{order_book_id, session_date, open, ...}]
+rowsToObjects(bars.data);          // [{order_book_id, datetime, open, ...}]：列名与 Python / C++ 相同
 bars.quota;                        // {usedBytes, limitBytes}：今日额度
 bars.clamped;                      // 档位限制改写了参数时的说明，否则 null
 
@@ -46,6 +46,22 @@ stream.start();
 | 同时连多个服务端 | `new LibfinanceClient({ baseUrl })`，方法和函数一一对应；`new QuoteStream({ url, getTicket })` |
 
 `get_client()` 返回默认客户端。
+
+## 与 Python / C++ 客户端一致
+
+每个函数都是服务端的同名函数，参数检查、行序、数值类型与说明（`notices`）都由服务端给出；客户端照契约的
+`present` 规则整理答复，和 Python、C++ 客户端同形：
+
+| 规则 | 例子 |
+|---|---|
+| 改列名 | `get_price` 的 `session_date` → `datetime` |
+| 索引列放最前 | `get_price` 为 `order_book_id, datetime`；`get_shares` 等为 `order_book_id, date` |
+| 记录列表成表 | `list_factor_libraries` 返回 `{columns, rows}` |
+
+`client.call(name, args)` 返回不经整理的线上答复；`{format: "arrow"}` 的字节也是服务端原表。JavaScript 的数字是
+双精度，超过 2^53 的整数（实时行情的纳秒 `data_time`）会舍入到约 256 ns。`contract/conformance/run.py --ts`
+把同一组调用经本客户端、Python、C++ 与裸 HTTP 发给同一服务端逐项比对；文档参考页的每个示例都有 TypeScript 写法
+（`docs/examples/ts/`）及其真实输出。
 
 ## QuoteStream 的规则
 

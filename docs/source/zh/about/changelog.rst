@@ -4,6 +4,14 @@
 
 只记录会\ **改变已有代码行为**\ 的变更。
 
+0.1.14（2026-12-15）
+====================
+
+- TypeScript：\ **表格与 Python、C++ 客户端同形。**\ 生成的函数按契约的 ``present`` 规则整理答复：\ ``get_price`` 的
+  ``session_date`` 列改名为 ``datetime``\ ；Python 的索引列（\ ``order_book_id, datetime``\ 、\ ``order_book_id, date``\ 、
+  ``order_book_id, quarter``\ ）放在最前；\ ``list_factor_libraries`` 返回 ``{columns, rows}`` 表，不再是记录列表。
+  读 ``session_date`` 列的代码改读 ``datetime``\ 。\ ``client.call()`` 与 ``{format: "arrow"}`` 的字节不变，仍是服务端的原表。
+
 0.1.12（2026-11-17）
 ====================
 
