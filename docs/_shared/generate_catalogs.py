@@ -21,6 +21,8 @@ import argparse
 import csv
 import html
 import pathlib
+import re
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 import libfinance as lf
@@ -47,10 +49,26 @@ def _details(order_book_ids):
     return {i.order_book_id: i for i in lf.instruments(list(order_book_ids))}
 
 
+#: 服务按来源 IP 限流（code 1401）。限流不是"没有数据"：等一等再问，不能把它当成空答复。
+_RATE_LIMITED = 1401
+
+
+def _call(func, *args, **kwargs):
+    for attempt in range(8):
+        try:
+            return func(*args, **kwargs)
+        except lf.client.RpcError as e:
+            if e.code != _RATE_LIMITED or attempt == 7:
+                raise
+            time.sleep(min(2 ** attempt, 30))
+
+
 def _count(func, order_book_id):
     try:
-        members = func(order_book_id)
-    except lf.client.RpcError:
+        members = _call(func, order_book_id)
+    except lf.client.RpcError as e:
+        if e.code == _RATE_LIMITED:
+            raise
         return None
     return len(members) if members else None
 
@@ -58,6 +76,22 @@ def _count(func, order_book_id):
 def _counts(func, order_book_ids):
     with ThreadPoolExecutor(max_workers=8) as pool:
         return dict(zip(order_book_ids, pool.map(lambda i: _count(func, i), order_book_ids)))
+
+
+#: CoverageError（code 2001）的消息里写着服务发布的区间："<代码> is published for <起>..<止>; asked for ..."。
+_PUBLISHED = re.compile(r" is published for (\d{4}-\d{2}-\d{2})\.\.(\d{4}-\d{2}-\d{2});")
+
+
+def _published_range(func, order_book_id):
+    """服务对这个代码发布成分的起止日期：用一个必然越界的日期去问，读 CoverageError 里的区间。"""
+    try:
+        _call(func, order_book_id, as_of="1900-01-01")
+    except lf.client.RpcError as e:
+        match = _PUBLISHED.search(e.message) if e.kind == "CoverageError" else None
+        if match:
+            return match.groups()
+        raise RuntimeError("{}: 无法从服务的答复读出覆盖区间（格式变了？）：{!r}".format(order_book_id, e.message))
+    raise RuntimeError("{}: 1900-01-01 没有越界，服务的覆盖检查变了".format(order_book_id))
 
 
 def indices():
@@ -70,8 +104,11 @@ def indices():
              "" if i.base_value is None else "{:g}".format(i.base_value), i.established_date,
              counts[i.order_book_id]] for i in items]
     _write("index", rows)
-    # 有成分数据的指数单独成表：只有它们能拿来做基准与历史股票池。
-    _write("index_constituents", [r for r in rows if r[-1] is not None])
+    # 有成分数据的指数单独成表：只有它们能拿来做基准与历史股票池。多两列：服务发布成分的起止日期。
+    served = [r for r in rows if r[-1] is not None]
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        ranges = list(pool.map(lambda r: _published_range(lf.get_index_constituents, r[0]), served))
+    _write("index_constituents", [r + list(span) for r, span in zip(served, ranges)])
 
 
 def _tree(nodes):
