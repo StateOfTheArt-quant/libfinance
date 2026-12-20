@@ -65,7 +65,7 @@ drifted, with ``DRIFTED`` in ``quality_flags``).
 The result carries no index or constituent names — names are security master data;
 fetch them with :func:`~libfinance.instruments` if needed.
 
-Which indices have constituents, and from and through which dates, is listed under "Indices with
+Which indices have constituents, and from which date, is listed under "Indices with
 constituent data" in :doc:`../reference/index_meta`, a table generated from the service. An ``as_of``
 outside an index's range raises ``CoverageError`` rather than taking the nearest date.
 

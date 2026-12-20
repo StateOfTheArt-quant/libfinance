@@ -104,11 +104,12 @@ def indices():
              "" if i.base_value is None else "{:g}".format(i.base_value), i.established_date,
              counts[i.order_book_id]] for i in items]
     _write("index", rows)
-    # 有成分数据的指数单独成表：只有它们能拿来做基准与历史股票池。多两列：服务发布成分的起止日期。
+    # 有成分数据的指数单独成表：只有它们能拿来做基准与历史股票池。多一列：服务发布成分的起始日。
+    # 只写起始日：截止日随每天的数据更新前移，写进文档就得天天重新生成。
     served = [r for r in rows if r[-1] is not None]
     with ThreadPoolExecutor(max_workers=8) as pool:
         ranges = list(pool.map(lambda r: _published_range(lf.get_index_constituents, r[0]), served))
-    _write("index_constituents", [r + list(span) for r, span in zip(served, ranges)])
+    _write("index_constituents", [r + [start] for r, (start, _) in zip(served, ranges)])
 
 
 def _tree(nodes):

@@ -44,11 +44,12 @@ Columns
       - ``len(get_index_constituents(...))``
       - Number of constituents in the latest period; blank when the service has no constituent data for
         the index, only its level
-    * - Served from / Confirmed through
+    * - Served from
       - —
-      - Only in "Indices with constituent data": the range the service publishes constituents for. An
-        ``as_of`` outside it raises ``CoverageError`` rather than taking the nearest date. Served from may be
-        later than the launch date: earlier lists were not collected
+      - Only in "Indices with constituent data": the earliest day the service answers constituents for. An
+        earlier ``as_of`` raises ``CoverageError`` rather than taking the nearest date. It may be later than the
+        launch date: earlier lists were not collected. Data is updated every trading day; the latest date is
+        whatever the service has
 
 Indices with constituent data
 =============================
@@ -66,8 +67,8 @@ CSI Dividend) has slightly fewer members than its methodology.
 
 .. csv-table::
     :file: ../../../_shared/tables/catalog_index_constituents.csv
-    :header: Code, Name, Market, Publisher, Base date, Base value, Launch date, Members, Served from, Confirmed through
-    :widths: 12, 18, 5, 9, 10, 6, 10, 6, 10, 10
+    :header: Code, Name, Market, Publisher, Base date, Base value, Launch date, Members, Served from
+    :widths: 13, 20, 5, 10, 11, 7, 11, 7, 11
 
 All indices
 ===========
