@@ -1,0 +1,203 @@
+{
+ "commands": {
+  "search": [
+   "--type",
+   "--market",
+   "--as-of",
+   "--timeout",
+   "--help",
+   "--version"
+  ],
+  "list": [
+   "--timeout",
+   "--help",
+   "--version"
+  ],
+  "describe": [
+   "--timeout",
+   "--help",
+   "--version"
+  ],
+  "call": [
+   "--out",
+   "--force",
+   "--full",
+   "--timeout",
+   "--help",
+   "--version"
+  ],
+  "coverage": [
+   "--market",
+   "--timeout",
+   "--help",
+   "--version"
+  ],
+  "guide": [
+   "--timeout",
+   "--help",
+   "--version"
+  ]
+ },
+ "functions": [
+  "ping",
+  "describe_capabilities",
+  "get_trading_calendar",
+  "get_calendar_coverage",
+  "get_all_trading_dates",
+  "get_trading_dates",
+  "get_previous_trading_date",
+  "get_next_trading_date",
+  "is_trading_date",
+  "get_n_trading_dates_until",
+  "count_trading_dates",
+  "all_instruments",
+  "instruments",
+  "get_price",
+  "get_price_coverage",
+  "daybar.coverage",
+  "exfactor.coverage",
+  "get_ex_factor",
+  "get_dividends",
+  "get_splits",
+  "get_allotments",
+  "get_spinoffs",
+  "get_pit_financials_ex",
+  "get_financial_metrics",
+  "get_factor_exposure",
+  "list_factor_libraries",
+  "list_factors",
+  "get_index_constituents",
+  "get_instrument_indices",
+  "get_index_weights",
+  "get_industry_constituents",
+  "get_instrument_industry",
+  "get_industry_weights",
+  "get_theme_constituents",
+  "get_instrument_themes",
+  "get_theme_weights",
+  "get_shares",
+  "get_turnover_rate",
+  "get_last_quotes"
+ ],
+ "fields": {
+  "table": [
+   "type",
+   "function",
+   "params",
+   "warnings",
+   "data_version",
+   "quota",
+   "total_rows",
+   "columns",
+   "rows"
+  ],
+  "list": [
+   "type",
+   "function",
+   "params",
+   "warnings",
+   "data_version",
+   "quota",
+   "total_items",
+   "items"
+  ],
+  "value": [
+   "type",
+   "function",
+   "params",
+   "warnings",
+   "data_version",
+   "quota",
+   "value"
+  ],
+  "preview_table": [
+   "type",
+   "function",
+   "params",
+   "warnings",
+   "data_version",
+   "quota",
+   "total_rows",
+   "columns",
+   "head",
+   "tail",
+   "saved_to"
+  ],
+  "preview_list": [
+   "type",
+   "function",
+   "params",
+   "warnings",
+   "data_version",
+   "quota",
+   "total_items",
+   "head",
+   "tail",
+   "saved_to"
+  ],
+  "preview_value": [
+   "type",
+   "function",
+   "params",
+   "warnings",
+   "data_version",
+   "quota",
+   "top_level_keys",
+   "saved_to"
+  ],
+  "file": [
+   "type",
+   "function",
+   "params",
+   "warnings",
+   "data_version",
+   "quota",
+   "path",
+   "format",
+   "bytes",
+   "total_rows",
+   "columns",
+   "head",
+   "tail"
+  ],
+  "error": [
+   "message",
+   "hint",
+   "status",
+   "code",
+   "kind",
+   "reason",
+   "retryable",
+   "retry_after"
+  ],
+  "search": [
+   "type",
+   "query",
+   "params",
+   "warnings",
+   "data_version",
+   "total_matches",
+   "columns",
+   "rows"
+  ],
+  "coverage": [
+   "type",
+   "params",
+   "warnings",
+   "data_version",
+   "quota",
+   "markets",
+   "notes",
+   "failed"
+  ],
+  "describe": [
+   "name",
+   "summary",
+   "params",
+   "returns",
+   "columns",
+   "out_formats",
+   "example"
+  ]
+ }
+}

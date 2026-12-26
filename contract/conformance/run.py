@@ -3,11 +3,13 @@ against the same server.
 
     LIBFINANCE_HOST=127.0.0.1 LIBFINANCE_PORT=8080 \
         python contract/conformance/run.py [--call cpp/build/tools/libfinance-call] [--http http://127.0.0.1:8081] \
-            [--ts http://127.0.0.1:8081] [--only get_price]
+            [--ts http://127.0.0.1:8081] [--cli http://127.0.0.1:8081] [--only get_price]
 
 --ts runs the built TypeScript client (ts/dist, `npm run build` first) through ts_call.mjs: its answers are
 compared as they are, after the client's own presentation, where --http applies the contract's present rules
 in this file.
+
+--cli runs the built command (cli/dist, `npm run build` first), one process per case, with --full.
 
 The Python answer is the reference (what a TCP user gets). --http posts the same arguments to /v1/<function>
 and must give the same table, values, error and notices (the X-Libfinance-Notice headers) -- HTTP and TCP
@@ -326,6 +328,33 @@ class TsSide:
         return ("ok", by_column(as_list(name, http_plain(reply["ok"])))), reply.get("notices", [])
 
 
+CLI = str(ROOT / "cli" / "dist" / "libfinance.mjs")
+#: contract functions the CLI does not offer: the ticket only opens a WebSocket
+NOT_IN_CLI = {"issue_quote_ticket"}
+
+
+def run_cli(base, cafile, *args, stdin=""):
+    env = dict(os.environ, LIBFINANCE_HTTP_URL=base)
+    if cafile:
+        env["NODE_EXTRA_CA_CERTS"] = cafile
+    return subprocess.run(["node", CLI, *args], input=stdin, capture_output=True, text=True, env=env)
+
+
+def cli_side(base, name, args, cafile=None):
+    """The libfinance command (cli/dist, built): --full, so that a large answer comes whole."""
+    done = run_cli(base, cafile, "call", name, "-", "--full", "--timeout", "120", stdin=json.dumps(args))
+    if done.returncode:
+        if done.stdout:
+            return ("crash", "stdout after a failure: " + done.stdout[:200]), []
+        error = json.loads(done.stderr)["error"]
+        return ("error", (error["kind"] or "HTTP{}".format(error["status"]), error["message"].rstrip())), []
+    out = json.loads(done.stdout)
+    value = {"table": lambda: {"columns": out["columns"], "rows": out["rows"]},
+             "list": lambda: out["items"], "value": lambda: out["value"]}[out["type"]]()
+    notices = [w["message"] for w in out["warnings"] if w["code"] == "server_notice"]
+    return ("ok", by_column(as_list(name, http_plain(value)))), notices
+
+
 def http_side(base, name, args, cafile=None, contract=None):
     import ssl
     import urllib.error
@@ -366,14 +395,15 @@ def main():
     parser.add_argument("--call", help="cpp/build/tools/libfinance-call (the C++ side)")
     parser.add_argument("--http", help="base URL of the same server's HTTP port (the HTTP side)")
     parser.add_argument("--ts", help="base URL for the TypeScript client (ts/dist, built) -- the TypeScript side")
+    parser.add_argument("--cli", help="base URL for the libfinance command (cli/dist, built) -- the CLI side")
     parser.add_argument("--cafile", help="CA for a self-signed HTTPS server")
     parser.add_argument("--only", help="run the cases of one function")
     opts = parser.parse_args()
 
     contract = json.loads((ROOT / "contract" / "contract.json").read_text())
     declared = {entry["name"] for entry in contract["functions"]}
-    if not (opts.call or opts.http or opts.ts):
-        parser.error("give --call, --http, --ts or several")
+    if not (opts.call or opts.http or opts.ts or opts.cli):
+        parser.error("give --call, --http, --ts, --cli or several")
     sides = []
     if opts.call:
         sides.append(("c++", lambda name, args: cpp_side(opts.call, name, args)))
@@ -387,6 +417,14 @@ def main():
         if missing:
             failures += 1
             print("DIFF  TypeScript client lacks contract functions: {}".format(sorted(missing)))
+    if opts.cli:
+        sides.append(("cli", lambda name, args: cli_side(opts.cli, name, args, opts.cafile)))
+        listed = {f["name"] for f in json.loads(run_cli(opts.cli, opts.cafile, "list").stdout)}
+        paths = json.loads((ROOT / "contract" / "openapi.json").read_text())["paths"]
+        served = {p[len("/v1/"):] for p in paths if p.startswith("/v1/")} - NOT_IN_CLI
+        if listed != served:
+            failures += 1
+            print("DIFF  CLI functions vs openapi.json: {}".format(sorted(listed ^ served)))
     implemented = (set(subprocess.run([opts.call, "--list"], capture_output=True, text=True).stdout.split())
                    if opts.call else declared)
     if implemented != declared:
@@ -402,7 +440,8 @@ def main():
             continue
         want, want_warned = python_side(name, args)
         want = without_live(name, want)
-        answers = [(label, without_live(name, got), warned) for label, side in sides for got, warned in [side(name, args)]]
+        answers = [(label, without_live(name, got), warned) for label, side in sides
+                   if not (label == "cli" and name in NOT_IN_CLI) for got, warned in [side(name, args)]]
         differing = [(label, got, got_warned) for label, got, got_warned in answers
                      if not (same(list(want), list(got)) and sorted(want_warned) == sorted(got_warned))]
         failures += bool(differing)

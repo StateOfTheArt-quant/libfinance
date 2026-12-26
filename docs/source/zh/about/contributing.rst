@@ -32,8 +32,15 @@
 仓库只有一个版本号：根目录的 ``VERSION``\ 。C++ 客户端（\ ``cpp/CMakeLists.txt`` 的 ``project`` 版本、
 ``LIBFINANCE_VERSION``\ 、cmake 包版本）与 Python 客户端（\ ``python/VERSION`` 链到它，\ ``libfinance.__version__``\ ）
 都从它读，TypeScript 客户端（\ ``ts/package.json``\ ，npm 包 ``@stateoftheart-quant/libfinance``\ ）与它相同（CI 的
-``npm run check-version`` 检查），改版本时用 ``npm version <VERSION> --no-git-tag-version`` 同步。发布：在 GitHub 上
+``npm run check-version`` 检查），改版本时用 ``npm version <VERSION> --no-git-tag-version`` 同步。
+命令行工具（\ ``cli/package.json``\ ，npm 包 ``@stateoftheart-quant/libfinance-cli``\ ）同样如此。发布：在 GitHub 上
 发布 tag 为 ``v<VERSION>`` 的 Release，同时发布 PyPI 与 npm；发布流程会拒绝与 ``VERSION`` 不符的 tag。
+
+命令行工具
+==========
+
+``cli/`` 的命令、选项和输出格式是对外约定，Agent 和脚本依赖它们。\ **新增命令行选项或环境变量须先开 issue 讨论。**\
+``cli/test/interface.json`` 记录当前的约定，不一致时测试失败；有意改动时用 ``UPDATE_INTERFACE=1 npm test`` 更新。
 
 契约版本
 ========

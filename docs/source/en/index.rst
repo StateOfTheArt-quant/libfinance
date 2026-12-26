@@ -249,6 +249,7 @@ code runs fine and your numbers are wrong.
     reference/financial_dictionary
     reference/errors
     reference/http_api
+    reference/cli
 
 .. toctree::
     :maxdepth: 1

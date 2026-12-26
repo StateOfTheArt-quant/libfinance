@@ -51,6 +51,8 @@ pip install -e .
 > **使用 C++？** C++ 客户端与 Python 版函数一一对应，通过 CMake `FetchContent` 引入项目，依赖 Apache Arrow C++。安装、构建与示例见 [cpp/README.md](https://github.com/StateOfTheArt-quant/libfinance/blob/main/cpp/README.md)。
 >
 > **使用 TypeScript / JavaScript？** `npm install @stateoftheart-quant/libfinance`：函数与 Python 版一一对应，走 HTTPS，零运行时依赖，浏览器与 Node 通用。见 [ts/README.md](https://github.com/StateOfTheArt-quant/libfinance/blob/main/ts/README.md)。
+>
+> **给 AI Agent 用？** 命令行工具 `libfinance` 让 Claude Code 等 Agent 不写代码就能搜证券代码、查函数、取数据。安装和配置见 [cli/README.md](https://github.com/StateOfTheArt-quant/libfinance/blob/main/cli/README.md)。
 
 ## 快速开始
 
@@ -220,10 +222,11 @@ API 参考按合约信息和交易日历、行情、基本面、行业与指数�
 | 目录 | 内容 |
 | --- | --- |
 | `contract/` | 各语言客户端共同遵守的契约：公开函数（名称、参数顺序与默认值、返回）与它们调用的服务端函数 |
-| `contract/conformance/` | 同一组调用分别经 Python、C++、TypeScript 客户端与裸 HTTP 发给同一个服务端，逐项比对答案 |
+| `contract/conformance/` | 同一组调用分别经 Python、C++、TypeScript 客户端、命令行工具与裸 HTTP 发给同一个服务端，逐项比对答案 |
 | `python/` | Python 客户端（PyPI 上的 `libfinance`） |
 | `cpp/` | C++ 客户端 |
 | `ts/` | TypeScript 客户端（npm 上的 `@stateoftheart-quant/libfinance`） |
+| `cli/` | 面向 Agent 的命令行工具 `libfinance` |
 | `example/` | 可运行的示例 |
 | `docs/` | 文档（中英双语） |
 

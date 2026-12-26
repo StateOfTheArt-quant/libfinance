@@ -49,6 +49,8 @@ pip install -e .
 
 > [!TIP]
 > **Using C++?** The C++ client matches the Python functions one for one, is added to a project with CMake `FetchContent` and needs Apache Arrow C++. Installing, building and examples: [cpp/readme_en.md](https://github.com/StateOfTheArt-quant/libfinance/blob/main/cpp/readme_en.md).
+>
+> **For AI agents:** the `libfinance` command (`cli/`) lets Claude Code and other agents find security codes, look up functions and fetch data without writing code. See [Command line](https://github.com/StateOfTheArt-quant/libfinance/blob/main/docs/source/en/reference/cli.rst).
 
 ## Quick start
 
