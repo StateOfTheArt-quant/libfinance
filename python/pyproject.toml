@@ -10,6 +10,7 @@ dynamic = ["version"]
 dependencies = ["lz4", "msgpack", "pandas", "numpy", "pyarrow", "six", "python-dateutil"]
 description = "libfinance is a modern finance API"
 readme = "README.md"
+license = {text = "MIT"}
 
 [tool.setuptools.dynamic]
 version = {file = "VERSION"}
