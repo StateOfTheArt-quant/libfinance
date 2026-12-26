@@ -3,31 +3,118 @@
 libfinance 的命令行工具 `libfinance`，供 AI Agent 和脚本查询 A 股、美股的行情、财务、指数成分、行业、公司行动和因子。
 不需要写代码：搜代码、查函数、取数都是一条命令，结果是 JSON 或 CSV / Arrow 文件。
 
-需要 Node ≥ 18.3，没有其他依赖。
+可以自己在终端里用，也可以交给 Agent 用：
+
+- [安装](#安装)
+- [单独使用](#单独使用)：在终端或脚本里查数据
+- [在 Agent 中使用](#在-agent-中使用)：让 Claude Code 等 Agent 用它回答问题
+- 参考：[输出](#输出)、[退出码](#退出码)、[保存为文件](#保存为文件)、[网络](#网络)
+
+## 安装
+
+```bash
+npm install -g @stateoftheart-quant/libfinance-cli
+libfinance --version
+```
+
+需要 Node ≥ 18.3，没有其他依赖。升级时重新运行同一条安装命令。
+
+## 单独使用
+
+安装后即可使用，不需要注册或配置。查一次数据通常是三步：
+
+**1. 找到证券代码**
+
+```bash
+libfinance search 茅台
+```
+
+结果里的 `600519.XSHG` 就是代码，后面的命令都用它，后缀不能省。
+
+**2. 查函数怎么用**
+
+```bash
+libfinance list                  # 有哪些函数
+libfinance describe get_price    # 参数、默认值、返回列和示例
+```
+
+**3. 取数**
+
+参数写成一个 JSON 对象，用单引号包起来：
+
+```bash
+libfinance call get_price '{"order_book_ids":["600519.XSHG"],"start_date":"2026-12-01","end_date":"2026-12-04","fields":["close","volume"]}'
+```
+
+返回一行 JSON，数据在 `columns` 和 `rows` 里（这里只列出部分字段，并加了换行）：
+
+```json
+{
+  "type": "table",
+  "function": "get_price",
+  "warnings": [],
+  "total_rows": 4,
+  "columns": ["order_book_id", "datetime", "close", "volume"],
+  "rows": [
+    ["600519.XSHG", "2026-12-01", 1481.06, 3856033],
+    ["600519.XSHG", "2026-12-02", 1481.78, 3982832],
+    ["600519.XSHG", "2026-12-03", 1485, 2983443],
+    ["600519.XSHG", "2026-12-04", 1513, 5751546]
+  ]
+}
+```
+
+`get_price` 默认返回前复权价，要当天的实际成交价时加上 `"adjust_type":"none"`。
+
+### 更多用法
+
+```bash
+# 存成文件
+libfinance call get_price '{"order_book_ids":["600519.XSHG"],"start_date":"2026-12-01","end_date":"2026-12-04"}' --out price.csv
+
+# 参数很长时，从文件读取
+libfinance call get_price - < args.json
+
+# 数据到哪一天
+libfinance coverage
+
+# 已退市或已更名的证券，查当时的目录
+libfinance search 海通证券 --as-of 2022-09-20
+```
+
+### 全部命令
+
+| 命令 | 作用 |
+| --- | --- |
+| `libfinance search <名称或代码>` | 用公司名、指数名或代码查 `order_book_id`；`--type`、`--market`、`--as-of` 缩小范围 |
+| `libfinance list` | 列出可调用的函数，不联网 |
+| `libfinance describe <函数>` | 查看参数、类型、默认值、可选值、返回列和示例，不联网 |
+| `libfinance call <函数> ['<JSON>'\|-]` | 调用函数；`-` 表示从 stdin 读取参数 |
+| `libfinance coverage` | 行情、复权因子和交易日历覆盖到哪一天；`--market cn\|us` 只查一个市场 |
+| `libfinance guide` | 输出给 Agent 的使用说明，不联网 |
+
+`--timeout <秒>` 是从发请求到读完应答的总时限，默认 60。每个命令的说明见 `libfinance <命令> --help`。
+
+`search` 的证券目录缓存在 `~/.cache/libfinance/`，数据版本变化后自动更新。
 
 ## 在 Agent 中使用
 
-分三步：装程序、放行权限、写入指令。
+先按[安装](#安装)装好，然后在你自己的项目里做下面的设置。以 Claude Code 为例：
 
-### 1. 装程序
-
-目前从本仓库打包安装：
+### 1. 把使用说明写进项目
 
 ```bash
-cd cli && npm ci && npm pack
-npm install -g ./stateoftheart-quant-libfinance-cli-<版本>.tgz
-
-# 检查
-libfinance --version
-libfinance describe get_price
+libfinance guide >> CLAUDE.md      # Claude Code
+libfinance guide >> AGENTS.md      # 使用 AGENTS.md 的其他 Agent
 ```
 
-发布到 npm 之后，改用 `npm install -g @stateoftheart-quant/libfinance-cli`；
-`npx -y @stateoftheart-quant/libfinance-cli list` 可以免安装试用。
+Agent 从这段说明知道什么时候用 `libfinance`、怎么用。内容见
+[AGENT.md](https://github.com/StateOfTheArt-quant/libfinance/blob/main/cli/AGENT.md)。
+升级 `libfinance` 后，删掉旧的一段再重新生成。
 
-### 2. 放行权限
+### 2. 允许 Agent 运行命令
 
-Claude Code 默认在执行命令前询问。在项目的 `.claude/settings.json` 中加入：
+Claude Code 默认在执行命令前询问。不想每次确认，就在项目的 `.claude/settings.json` 中加入：
 
 ```json
 {
@@ -40,46 +127,19 @@ Claude Code 默认在执行命令前询问。在项目的 `.claude/settings.json
 }
 ```
 
-- `Bash(libfinance *)` 里的空格不能省。它同时放行了 `--out` 写文件和 `--force` 覆盖文件，请自行决定是否采用。
-- `Read` 一条用于读取自动保存的大结果。这些文件在系统临时目录，不在项目里，没有这条规则时 Agent 会被询问或拒绝。
-  上面是 Linux 的写法。macOS 的临时目录是 `$TMPDIR`（在 `/var/folders/` 下，实际位置是 `/private/var/folders/`），
-  换成 `"Read(//var/folders/**/libfinance-*/**)"` 和 `"Read(//private/var/folders/**/libfinance-*/**)"`；
-  macOS 的写法依据[权限文档](https://code.claude.com/docs/en/permissions)，尚未实测。
+- `Bash(libfinance *)`：运行 `libfinance` 的所有命令，空格不能省。它同时放行了 `--out` 写文件和 `--force` 覆盖文件，
+  请自行决定是否采用。
+- `Read(...)`：读取自动保存的大结果，这些文件在系统临时目录里。上面是 Linux 的写法；macOS 换成
+  `"Read(//var/folders/**/libfinance-*/**)"` 和 `"Read(//private/var/folders/**/libfinance-*/**)"`。
 - 项目设置在你信任该目录之后才生效：先在那里交互式运行一次 `claude` 并确认。
 
-### 3. 写入指令
+### 3. 直接提问
 
-在你自己的项目里运行：
+在项目里启动 Agent，用平常的话问就行，例如：
 
-```bash
-libfinance guide >> CLAUDE.md      # Claude Code
-libfinance guide >> AGENTS.md      # 使用 AGENTS.md 的其他 Agent
-```
-
-内容见 [AGENT.md](https://github.com/StateOfTheArt-quant/libfinance/blob/main/cli/AGENT.md)。升级 `libfinance` 后，删掉旧的一段再重新生成。
-
-## 命令
-
-| 命令 | 作用 |
-| --- | --- |
-| `libfinance search <名称或代码>` | 用公司名、指数名或代码查 `order_book_id`；`--type`、`--market`、`--as-of` 缩小范围 |
-| `libfinance list` | 列出可调用的函数，不联网 |
-| `libfinance describe <函数>` | 查看参数、类型、默认值、可选值、返回列和示例，不联网 |
-| `libfinance call <函数> ['<JSON>'\|-]` | 调用函数；`-` 表示从 stdin 读取参数 |
-| `libfinance coverage` | 行情、复权因子和交易日历覆盖到哪一天；`--market cn\|us` 只查一个市场 |
-| `libfinance guide` | 输出给 Agent 的使用说明，不联网 |
-
-```bash
-libfinance search 茅台
-libfinance search 海通证券 --as-of 2022-09-20          # 已退市或已更名的证券，查当时的目录
-libfinance call get_price '{"order_book_ids":["600519.XSHG"],"start_date":"2026-12-01","end_date":"2026-12-04"}'
-libfinance call get_price - < args.json
-libfinance call get_price - --out price.csv < args.json
-```
-
-`--timeout <秒>` 是从发请求到读完应答的总时限，默认 60。每个命令的说明见 `libfinance <命令> --help`。
-
-`search` 的证券目录缓存在 `~/.cache/libfinance/`，数据版本变化后自动更新。
+- 贵州茅台最近 5 个交易日的收盘价是多少？
+- 沪深 300 现在权重最大的 10 只股票是哪些？
+- 把宁德时代今年的日线存成 CSV。
 
 ## 输出
 
