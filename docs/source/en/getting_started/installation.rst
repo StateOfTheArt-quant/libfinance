@@ -49,4 +49,15 @@ First confirm the package **imports**. This step needs no server:
 
 A ``ModuleNotFoundError`` here means a dependency is missing; run the install again.
 
+Connection and quota
+====================
+
+There is nothing to sign up for or configure: the first call connects to libfinance's
+public service.
+
+Each IP has 250 MB of traffic per day, counted on the compressed size of the answers and
+reset at 00:00 Beijing time; Python, C++ and TypeScript share it. Beyond it, calls raise
+``RpcError(code=1401)``. Requesting only the columns you need with ``fields`` and keeping
+fetched data locally saves most of it.
+
 Next: :doc:`quickstart`.

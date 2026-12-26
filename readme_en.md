@@ -52,7 +52,7 @@ pip install -e .
 
 ## Quick start
 
-Once the service is configured ([installation and connection](https://libfinance.readthedocs.io/en/latest/getting_started/installation.html)), you can query. The outputs below are real runs; the data keeps updating, so row counts and values may differ.
+Query right after installing: no sign-up or configuration, with 250 MB of free traffic per IP per day. The outputs below are real runs; the data keeps updating, so row counts and values may differ.
 
 **Security catalog** — both markets in one table, with the same columns:
 
@@ -200,3 +200,7 @@ The API reference groups functions into contracts and calendars, market data, fu
 ## Community
 
 Questions and requests are welcome in [Issues](https://github.com/StateOfTheArt-quant/libfinance/issues).
+
+## License
+
+[MIT](https://github.com/StateOfTheArt-quant/libfinance/blob/main/LICENSE)

@@ -9,12 +9,12 @@
 ..  code-block:: python
 
     >>> import datetime
-    >>> today = datetime.date.today().isoformat()      # '2026-09-19'
-    >>> get_price(["600000.XSHG"], "2026-09-01", today)
-    UserWarning: get_price: end_date=2026-09-19 超出行情覆盖（最新已收盘交易日
-                 2026-09-18）...
-    RpcError: XSHG query 2026-09-01..2026-09-19 is outside coverage
-              2000-01-04..2026-09-18; a date this release does not reach is not
+    >>> today = datetime.date.today().isoformat()      # '2026-12-26'
+    >>> get_price(["600000.XSHG"], "2026-12-01", today)
+    UserWarning: get_price: end_date=2026-12-26 超出行情覆盖（最新已收盘交易日
+                 2026-12-25）...
+    RpcError: XSHG query 2026-12-01..2026-12-26 is outside coverage
+              2000-01-04..2026-12-25; a date this release does not reach is not
               a date with no trading
 
 三个不同的上界
@@ -45,7 +45,7 @@
 ..  admonition:: 日历上有这一天，不代表行情有这一天
     :class: important
 
-    日历说 2026-12-31 是确认过的，行情却只到 2026-09-18。两者回答的不是同一个问题：
+    日历说 2027-12-31 是确认过的，行情却只到 2026-12-25。两者回答的不是同一个问题：
     日历回答"那天开不开市"，行情回答"那天的数据到没到"。
 
     服务端拒绝越界查询时那句话说的就是这件事——*a date this release does not reach
@@ -59,10 +59,16 @@
 
     >>> from libfinance import get_price_coverage
     >>> get_price_coverage()
-    {'XSHE': {'start': '2000-01-04', 'end': '2026-09-18',
-              'raw_end': '2026-09-18', 'adjust_cutoff': '2026-09-18'},
-     'XSHG': {'start': '2000-01-04', 'end': '2026-09-18',
-              'raw_end': '2026-09-18', 'adjust_cutoff': '2026-09-18'}}
+    {'stock': {'XBSE': {'start': '2021-11-15', 'end': '2026-12-25',
+                        'raw_end': '2026-12-25', 'adjust_cutoff': '2026-12-28'},
+               'XSHE': {'start': '2000-01-04', 'end': '2026-12-25',
+                        'raw_end': '2026-12-25', 'adjust_cutoff': '2026-12-28'},
+               'XSHG': {'start': '2000-01-04', 'end': '2026-12-25',
+                        'raw_end': '2026-12-25', 'adjust_cutoff': '2026-12-28'}},
+     'index': {'XSHE': {'start': '2000-01-04', 'end': '2026-12-25', 'raw_end': '2026-12-25'},
+               'XSHG': {'start': '2000-01-04', 'end': '2026-12-25', 'raw_end': '2026-12-25'}}}
+
+先按证券类型（\ ``stock`` / ``index``\ ）分，再按交易所分；指数不复权，没有 ``adjust_cutoff``\ 。
 
 ..  list-table::
     :header-rows: 1
@@ -86,11 +92,11 @@
 ..  code-block:: python
 
     >>> get_price_coverage(market="us")
-    {'US': {'start': None, 'end': '2026-08-21',
-            'raw_end': None, 'adjust_cutoff': '2026-08-21'}}
+    {'stock': {'US': {'start': '1962-01-02', 'end': '2026-08-21',
+                      'raw_end': '2026-08-21', 'adjust_cutoff': '2026-08-21'}},
+     'index': {'XNYS': {'start': '1969-12-31', 'end': '2026-12-24', 'raw_end': '2026-12-24'}}}
 
-美股的上游产物按月分片，没有日级的上界，所以 ``raw_end`` 是 ``None``——这里\ **不会**
-从月份编一个日期出来充数。复权价的上界用除权因子的 cutoff，它是日级且权威的。
+美股的股票在 ``US`` 键下，与 A 股的上界互相独立，要分别问。
 
 日历的覆盖另外问
 ================
@@ -101,8 +107,9 @@
 
     >>> from libfinance import get_calendar_coverage
     >>> get_calendar_coverage()
-    {'history_start': Timestamp('1990-12-19 00:00:00'),
-     'confirmed_through': Timestamp('2026-12-31 00:00:00')}
+    {'confirmed_through': Timestamp('2027-12-31 00:00:00'),
+     'exchanges': ['XBSE', 'XSHE', 'XSHG'],
+     'history_start': Timestamp('1990-12-01 00:00:00')}
 
 区间的另一端也可能被夹
 ======================
@@ -138,7 +145,7 @@
 
     from libfinance import get_price, get_price_coverage, get_n_trading_dates_until
 
-    end = min(v["end"] for v in get_price_coverage().values())
+    end = min(v["end"] for v in get_price_coverage()["stock"].values())
     sessions = get_n_trading_dates_until(end, 10)
 
     df = get_price(["600000.XSHG"],

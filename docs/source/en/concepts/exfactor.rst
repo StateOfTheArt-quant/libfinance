@@ -119,8 +119,8 @@ is before the release's first event, not the first day of each query window.
 
 At D2 the prices are 9, 4.5 and 10; at D4 they are 4.95, 4.95 and 11.
 The two adjusted series differ by a constant multiplier over a fixed dataset,
-so their adjacent returns agree while their price levels differ. New events
-can change the default latest anchor and therefore historical ``pre`` prices.
+so their adjacent returns agree while their price levels differ. The default
+anchor is the query's ``end_date``, so a day's ``pre`` price changes with it.
 
 .. figure:: ../../../_shared/figures/exfactor-example.svg
    :alt: Raw, latest-anchor and initial-anchor price series, with mechanical dividend and bonus gaps removed from adjusted returns.
@@ -165,16 +165,15 @@ prints server results, not the synthetic numbers above:
        "600000.XSHG", start_date="2023-07-17", end_date="2023-07-25",
    ))
 
-``get_ex_factor`` returns an ``ex_date`` index and the columns ``order_book_id``,
+``get_ex_factor`` returns the columns ``ex_date``, ``order_book_id``,
 ``ex_factor`` and ``ex_cum_factor``. The factor columns correspond to ``f_event``
 and ``F(t)``. Cumulative values start at 1 before the first event in the dataset
-release, not at the query start. Unpriced history also blocks cumulative values
-when it predates the query window.
+release, not at the query start. Cumulative values are ``NaN`` when an
+unpriced event predates the query window; one inside the window raises.
 Both CN and US provide event and cumulative factors. See
 :doc:`../reference/corporate_actions` for fields and examples with printed output.
 
-``adjust_orig`` selects a ``pre`` anchor. Its default is the factor release's
-cutoff, not automatically ``end_date``. An explicit anchor helps comparison
+``adjust_orig`` selects a ``pre`` anchor. It defaults to ``end_date``. An explicit anchor helps comparison
 but is not a knowledge cutoff or an equivalent to ``as_of``. Reproducibility
 also requires fixed dataset versions.
 

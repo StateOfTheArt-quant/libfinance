@@ -22,16 +22,16 @@ kind of object:
      - type
    * - ``000001.XSHG``
      - Shanghai Composite Index
-     - ``INDX``: index
+     - ``index``
    * - ``000001.XSHE``
      - Ping An Bank
-     - ``CS``: stock
+     - ``stock``
    * - ``600000.XSHG``
      - Shanghai Pudong Development Bank
-     - ``CS``: stock
+     - ``stock``
    * - ``000300.XSHG``
      - CSI 300
-     - ``INDX``: index
+     - ``index``
 
 ``XSHG`` does not mean index, and ``XSHE`` does not mean stock. Both namespaces
 can contain different instrument types. Price queries use instrument metadata
@@ -77,16 +77,16 @@ is an existing stock. Consult the security directory for existence and type.
    for item in lf.instruments([
        "000001.XSHE", "000001.XSHG", "600000.XSHG", "000300.XSHG"
    ]):
-       print(item.order_book_id, item.symbol, item.type)
+       print(item.order_book_id, item.name, item.type)
 
 Illustrative output (names follow the server dataset):
 
 .. code-block:: text
 
-   000001.XSHE 平安银行 CS
-   000001.XSHG 上证指数 INDX
-   600000.XSHG 浦发银行 CS
-   000300.XSHG 沪深300 INDX
+   000001.XSHE 平安银行 stock
+   000001.XSHG 上证指数 index
+   600000.XSHG 浦发银行 stock
+   000300.XSHG 沪深300 index
 
 Inspect all directory entries with trading code ``000300`` instead of
 constructing suffixes:
@@ -97,7 +97,7 @@ constructing suffixes:
    matched = catalog[
        catalog["order_book_id"].str.split(".", regex=False).str[0] == "000300"
    ]
-   print(matched[["order_book_id", "symbol", "type"]].to_string(index=False))
+   print(matched[["order_book_id", "name", "type"]].to_string(index=False))
 
 Why US equities use US
 ----------------------
@@ -160,7 +160,7 @@ conflicting code/market arguments.
 .. code-block:: python
 
    for item in lf.instruments(["000001.XSHE", "AAPL.US"]):
-       print(item.order_book_id, item.symbol, item.type)
+       print(item.order_book_id, item.name, item.type)
 
 Calendars and market-wide directories still accept ``market`` to choose a
 scope. For example, omitting it from ``all_instruments`` combines the server's

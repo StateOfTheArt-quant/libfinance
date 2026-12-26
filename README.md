@@ -54,7 +54,7 @@ pip install -e .
 
 ## 快速开始
 
-按[安装与连接说明](https://libfinance.readthedocs.io/zh-cn/latest/getting_started/installation.html)配置服务后即可查询。以下输出均为真实运行结果，数据持续更新，行数与数值可能不同。
+安装后直接查询，不需要注册或配置；每个 IP 每天有 250 MB 的免费流量。以下输出均为真实运行结果，数据持续更新，行数与数值可能不同。
 
 **证券目录** —— 两个市场在同一张表里，列相同：
 
@@ -223,4 +223,10 @@ API 参考按合约信息和交易日历、行情、基本面、行业与指数�
 | `contract/conformance/` | 同一组调用分别经 Python、C++、TypeScript 客户端与裸 HTTP 发给同一个服务端，逐项比对答案 |
 | `python/` | Python 客户端（PyPI 上的 `libfinance`） |
 | `cpp/` | C++ 客户端 |
+| `ts/` | TypeScript 客户端（npm 上的 `@stateoftheart-quant/libfinance`） |
+| `example/` | 可运行的示例 |
 | `docs/` | 文档（中英双语） |
+
+## 许可证
+
+[MIT](https://github.com/StateOfTheArt-quant/libfinance/blob/main/LICENSE)

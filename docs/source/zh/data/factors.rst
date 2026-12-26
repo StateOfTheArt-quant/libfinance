@@ -99,14 +99,14 @@ Barra CNE5 风格因子的计算
 覆盖范围
 ========
 
-因子数据的截止日按市场给出（\ ``markets.CN.cutoff``\ ），可能早于行情的截止日。请求的区间超出覆盖范围时
+因子数据的截止日可能早于行情的截止日。请求的区间超出覆盖范围时
 直接报错，而不是返回较短的表：
 
 ..  code-block:: python
 
-    >>> get_factor_exposure("600000.XSHG", "system/alpha158/KMID", "2026-09-16", "2026-09-23")
-    RpcError(code=2001): system/alpha158/KMID covers 2000-01-04 to 2026-09-10 in the CN store,
-    not 2026-09-16 to 2026-09-23
+    >>> get_factor_exposure("600000.XSHG", "system/alpha158/KMID", "2026-12-21", "2026-12-31")
+    RpcError(code=2001): system/alpha158/KMID covers 2000-01-04 to 2026-12-25 in the CN store,
+    not 2026-12-21 to 2026-12-31
 
 错误信息里给出的区间就是该因子当前的覆盖范围。
 

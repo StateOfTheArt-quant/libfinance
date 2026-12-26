@@ -21,16 +21,16 @@ libfinance 统一使用 ``<trading_code>.<namespace>``\ ，在 API 中称为
      - type
    * - ``000001.XSHG``
      - 上证综合指数
-     - ``INDX``\ ：指数
+     - ``index``\ ：指数
    * - ``000001.XSHE``
      - 平安银行
-     - ``CS``\ ：股票
+     - ``stock``\ ：股票
    * - ``600000.XSHG``
      - 浦发银行
-     - ``CS``\ ：股票
+     - ``stock``\ ：股票
    * - ``000300.XSHG``
      - 沪深300
-     - ``INDX``\ ：指数
+     - ``index``\ ：指数
 
 ``XSHG`` 并不表示指数，\ ``XSHE`` 也不表示股票。
 同一个命名空间可以包含不同类型的对象；完整代码用于查找对象，
@@ -73,16 +73,16 @@ XSHG、XSHE 的标准来源
    for item in lf.instruments([
        "000001.XSHE", "000001.XSHG", "600000.XSHG", "000300.XSHG"
    ]):
-       print(item.order_book_id, item.symbol, item.type)
+       print(item.order_book_id, item.name, item.type)
 
 示意输出（名称以服务端数据为准）：
 
 .. code-block:: text
 
-   000001.XSHE 平安银行 CS
-   000001.XSHG 上证指数 INDX
-   600000.XSHG 浦发银行 CS
-   000300.XSHG 沪深300 INDX
+   000001.XSHE 平安银行 stock
+   000001.XSHG 上证指数 index
+   600000.XSHG 浦发银行 stock
+   000300.XSHG 沪深300 index
 
 也可以直接核对目录中所有以 ``000300`` 为交易代码的记录，避免自行补全后缀：
 
@@ -92,7 +92,7 @@ XSHG、XSHE 的标准来源
    matched = catalog[
        catalog["order_book_id"].str.split(".", regex=False).str[0] == "000300"
    ]
-   print(matched[["order_book_id", "symbol", "type"]].to_string(index=False))
+   print(matched[["order_book_id", "name", "type"]].to_string(index=False))
 
 美股为什么使用 US
 ------------------------------
@@ -148,7 +148,7 @@ XSHG、XSHE 的标准来源
 .. code-block:: python
 
    for item in lf.instruments(["000001.XSHE", "AAPL.US"]):
-       print(item.order_book_id, item.symbol, item.type)
+       print(item.order_book_id, item.name, item.type)
 
 交易日历、全市场目录等查询没有指定单只证券，仍保留 ``market`` 来选择范围；
 例如 ``all_instruments`` 省略它时，会合并服务端已绑定市场。

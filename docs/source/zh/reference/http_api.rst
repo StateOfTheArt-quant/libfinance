@@ -26,11 +26,6 @@ HTTP 与 WebSocket 接口
         - ``wss://libfinance.tech:9443/``
         - 实时行情（先用 HTTP 取票据）
 
-..  note::
-
-    目前用的是\ **自签证书**\ ，客户端要信任服务方提供的 ``selfsigned-ca.pem`` 才能连上（见\ `自签证书`_\ ）。
-    这时浏览器网页里的 ``fetch`` / ``WebSocket`` 连不上；要给网页用时，服务方会换成公开可信的证书，接口不变。
-
 
 请求
 ========================================
@@ -117,8 +112,7 @@ HTTP 与 WebSocket 接口
     import pyarrow as pa, requests
     r = requests.post("https://libfinance.tech:8443/v1/get_price",
                       json={"order_book_ids": ["600519.XSHG"], "start_date": "2026-01-01", "end_date": "2026-12-05"},
-                      headers={"Accept": "application/vnd.apache.arrow.stream;codec=zstd"},
-                      verify="selfsigned-ca.pem")
+                      headers={"Accept": "application/vnd.apache.arrow.stream;codec=zstd"})
     table = pa.ipc.open_stream(r.content).read_all()
 
 ..  warning::
@@ -283,18 +277,7 @@ TypeScript SDK
     stream.start();
 
 和 Python 一样，不用先建客户端：第一次调用时在后台建好默认客户端，连 ``https://libfinance.tech:8443``\ ；
-``QuoteStream`` 默认连 ``wss://libfinance.tech:9443/``\ ，票据从默认客户端取。连别的服务端：
-
-..  code-block:: typescript
-
-    // Node / Deno / Bun：环境变量，不改代码（第一次调用时读取）
-    //   LIBFINANCE_HTTP_URL=http://127.0.0.1:8081  LIBFINANCE_WS_URL=ws://127.0.0.1:9001/  node app.js
-    // 浏览器没有环境变量，在代码里设：
-    import { init_client } from "@stateoftheart-quant/libfinance";
-    init_client({ baseUrl: "http://127.0.0.1:8081" });          // 之后的调用都用它；也可传 fetch、headers、timeoutMs
-
-要同时连几个服务端时仍可自己建：\ ``new LibfinanceClient({ baseUrl })``\ ，方法与上面的函数一一对应。
-
+``QuoteStream`` 默认连 ``wss://libfinance.tech:9443/``\ ，票据从默认客户端取。
 错误抛 ``LibfinanceError``\ ，带 ``status``\ 、\ ``code``\ 、\ ``kind``\ 、\ ``reason``\ 、\ ``retryAfter``\ ；
 ``error.retryable`` 表示原样重试是否有意义。表格要 Arrow 时传 ``{format: "arrow"}``\ ，得到 ``ArrayBuffer``\ 。
 
@@ -303,15 +286,3 @@ TypeScript SDK
 ``client.call(name, args)`` 返回不经呈现的线上答复；\ ``{format: "arrow"}`` 的字节也是服务端的原表。
 JavaScript 的数字是双精度，超过 2\ :sup:`53` 的整数（实时行情的纳秒 ``data_time``\ ）会舍入到约 256 ns。
 每个参考页的示例都有 TypeScript 写法与它的真实输出。
-
-
-自签证书
-========================================
-
-服务方使用自签证书时，客户端信任它提供的 ``selfsigned-ca.pem``\ （仍然校验域名，不要关掉校验）：
-
-..  code-block:: bash
-
-    curl --cacert selfsigned-ca.pem https://libfinance.tech:8443/healthz
-    NODE_EXTRA_CA_CERTS=selfsigned-ca.pem node app.js           # Node：fetch 与 WebSocket 都生效
-    SSL_CERT_FILE=selfsigned-ca.pem python app.py               # Python ssl / urllib；requests 用 verify="selfsigned-ca.pem"

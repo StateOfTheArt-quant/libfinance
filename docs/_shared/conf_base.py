@@ -51,7 +51,8 @@ master_doc = "index"
 exclude_patterns = []
 pygments_style = "sphinx"
 
-katex_prerender = True
+# 公式在浏览器里渲染。预渲染要在构建时起 node 服务，并行构建时偶尔连不上，整个构建随之失败。
+katex_prerender = False
 
 templates_path = [str(_SHARED / "_templates")]
 

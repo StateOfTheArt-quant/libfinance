@@ -191,8 +191,8 @@ code runs fine and your numbers are wrong.
     :color: warning
     :icon: alert
 
-    Same stock, same day: forward-adjusted close 8.81, unadjusted 10.49 — a 16%
-    difference. Use ``adjust_type`` to select the price convention explicitly.
+    Ping An Bank closed at 10.49 on 2024-03-01; queried through 2026-12-25, that day's
+    forward-adjusted close is 8.62. The basis is ``end_date``. Use ``adjust_type`` to select the price convention explicitly.
     See :doc:`data/price`.
 
 .. dropdown:: Financial statements get restated

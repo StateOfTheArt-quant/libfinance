@@ -18,13 +18,14 @@
 | 11 | 实时快照 | [11_live_quote.py](python/11_live_quote.py) | [11_live_quote.cpp](cpp/11_live_quote.cpp) | `get_last_quotes` |
 | 12 | 实时订阅 | [12_live_subscription.py](python/12_live_subscription.py) | [12_live_subscription.cpp](cpp/12_live_subscription.cpp) | `QuoteApi` / `QuoteSpi`：按 order_book_id 订阅 |
 | 13 | 因子 | [13_factors.py](python/13_factors.py) | [13_factors.cpp](cpp/13_factors.cpp) | `get_factor_exposure`：alpha158、Barra CNE5，库名展开为全部因子 |
+| 14 | 因子评价 | [14_factor_evaluation.py](python/14_factor_evaluation.py) | — | 用换手率构造因子，计算 IC、Rank IC 与分组收益；另需 `pip install scipy` |
 
 `python/tools/fullmarket_health_check.py` 是运维用的全市场行情体检，不是教程。
 
 同一编号的两个文件逐段对应：段落以 `[函数名]` / `[/函数名]` 标记（文档的 `literalinclude` 引用 Python 的这些片段），
 改一边时同步另一边。市场由代码本身确定（`600000.XSHG`、`AAPL.US`），中美混查不需要 `market` 参数。
 
-历史日期需落在服务的数据覆盖内。
+TypeScript 的写法见 [docs/examples/ts](../docs/examples/ts)，每个函数一组，与 API 参考页相同。
 
 ```bash
 python example/python/03_daybar.py

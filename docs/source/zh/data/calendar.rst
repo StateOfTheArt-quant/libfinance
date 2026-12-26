@@ -11,7 +11,7 @@
     >>> get_trading_dates("2024-05-11", "2024-05-20")
     DatetimeIndex(['2024-05-13', '2024-05-14', '2024-05-15', '2024-05-16',
                    '2024-05-17', '2024-05-20'],
-                  dtype='datetime64[ns]', freq=None)
+                  dtype='datetime64[us]', freq=None)
 
 区间两端按自然日给，返回的只有交易日；5 月 11、12 日是周末，18、19 日也是。
 
@@ -51,7 +51,7 @@
     242
     >>> get_n_trading_dates_until("2024-03-11", 5)
     DatetimeIndex(['2024-03-05', '2024-03-06', '2024-03-07', '2024-03-08',
-                   '2024-03-11'], dtype='datetime64[ns]', freq=None)
+                   '2024-03-11'], dtype='datetime64[us]', freq=None)
 
 美股
 ====
@@ -75,19 +75,20 @@
 
     >>> from libfinance import get_calendar_coverage
     >>> get_calendar_coverage()
-    {'history_start': Timestamp('1990-12-19 00:00:00'),
-     'confirmed_through': Timestamp('2026-12-31 00:00:00')}
+    {'confirmed_through': Timestamp('2027-12-31 00:00:00'),
+     'exchanges': ['XBSE', 'XSHE', 'XSHG'],
+     'history_start': Timestamp('1990-12-01 00:00:00')}
 
 ``confirmed_through`` 是"已经确认到哪一天"。交易所会提前公布下一年的休市安排，所以
-这个日期通常在\ **未来**——上面这个服务已经确认到年底。
+这个日期通常在\ **未来**——上面已经确认到 2027 年底。
 
 问到区间之外会报错：
 
 ..  code-block:: python
 
-    >>> get_trading_dates("2027-01-01", "2027-01-10")
-    CalendarCoverageError: cn 的查询 2027-01-01 超出 release 确认范围
-                           1990-12-19..2026-12-31
+    >>> get_trading_dates("2028-01-01", "2028-01-10")
+    CalendarCoverageError: cn 的查询 2028-01-01 超出 release 确认范围
+                           1990-12-01..2027-12-31
 
 ..  admonition:: 为什么是报错，不是返回空
     :class: important
@@ -103,5 +104,5 @@
 
 ..  warning::
 
-    **日历确认到某天 ≠ 那天有行情。** 日历能到 2026-12-31，行情只到最后一个已收盘
+    **日历确认到某天 ≠ 那天有行情。** 日历能到 2027-12-31，行情只到最后一个已收盘
     交易日。这是两个不同的上界，混淆它们是最常见的错误来源——见 :doc:`freshness`\ 。

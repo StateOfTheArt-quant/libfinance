@@ -1,10 +1,9 @@
 // End-to-end check against a running deployment: data over HTTPS, then live quotes over wss.
 //
 //   npm run build
-//   NODE_EXTRA_CA_CERTS=selfsigned-ca.pem node examples/smoke.mjs \
-//       https://libfinance.tech:8443 wss://libfinance.tech:9443/
+//   node examples/smoke.mjs https://libfinance.tech:8443 wss://libfinance.tech:9443/
 //
-// Node >= 22 (global fetch and WebSocket). NODE_EXTRA_CA_CERTS only for a self-signed deployment.
+// Node >= 22 (global fetch and WebSocket).
 import { init_client, ping, get_price, get_trading_calendar, QuoteStream, rowsToObjects } from "../dist/index.js";
 
 const [base = "https://libfinance.tech:8443", wsUrl = "wss://libfinance.tech:9443/"] = process.argv.slice(2);

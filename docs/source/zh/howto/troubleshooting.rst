@@ -55,7 +55,7 @@
         - 查一下那天是不是除权日：\ :func:`~libfinance.get_dividends`\ ，
           见 :doc:`../data/corporate_actions`
     *   - 回测收益率高得离谱
-        - 先怀疑前视偏差：财务数据有没有传 ``as_of``\ ，股票池有没有传 ``date``\ ，
+        - 先怀疑前视偏差：财务数据有没有传 ``as_of``\ ，股票池有没有传 ``as_of``\ ，
           见 :doc:`pit_backtest`
     *   - 财务数字和年报原文不一致
         - 可能取到了修订版。看 ``info_date`` 和 ``if_adjusted``
@@ -82,7 +82,7 @@
     *   - ``order_book_ids: at least one valid instrument expected``
         - 传入的代码一个都没解析出来。往上看有没有
           "invalid order_book_id" 警告，多半是代码拼写或后缀问题
-    *   - ``frequency='5d' 不支持；上游目前只有日频 artifact``
+    *   - ``frequency='5d' is not published; only ['1d']``
         - 目前只有日频。用 ``frequency="1d"``
     *   - ``has N corporate action(s) with no factor in this release``
         - 后复权跨过了无法定价的历史事件。报错里给了安全的起始日期，按它重取
@@ -94,6 +94,8 @@
         - 服务端按\ **响应字节数**\ 计当日额度，不是按调用次数——拉一次全市场证券表
           比查一只票十天贵几百倍。报错里会写明已用量、上限和重置时间。等重置，或者
           缩小查询范围（少取几只、短一点的区间、用 ``fields`` 只要需要的列）
+    *   - ``RpcError(code=2001): '600000' is not <code>.<namespace>``
+        - 代码少了后缀。应为 ``"600000.XSHG"``
     *   - ``RpcError(code=1401): 本次请求约 …，超过今日剩余额度``
         - ``get_price`` 与 ``get_factor_exposure`` 在调用前估算应答大小；这次请求比今天剩下的额度还大，
           所以没有执行、也没有计费。按消息里的估算缩小请求，分几次取
@@ -113,10 +115,8 @@
 
     *   - 场景
         - 原因
-    *   - ``instruments("600000")`` 返回 ``None``
-        - 代码少了后缀。应为 ``"600000.XSHG"``
     *   - ``instruments(已退市代码)`` 返回 ``None``
-        - 按今天的证券表查不到。传 ``date=`` 按历史日期查，
+        - 按今天的证券表查不到。传 ``as_of=`` 按历史日期查，
           见 :doc:`../data/instruments`
     *   - ``get_last_quotes`` 的值是 ``None``
         - 当前没有可用快照（非交易时段，或未接实时源）

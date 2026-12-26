@@ -184,7 +184,7 @@ A 股；美股没有涨跌停，也没有提供成交额。
     :color: warning
     :icon: alert
 
-    同一只股票、同一天，前复权收盘价 8.81，未复权 10.49——差 16%。通过 ``adjust_type`` 显式选择价格口径。见 :doc:`data/price`\ 。
+    平安银行 2024-03-01 的收盘价是 10.49；查到 2026-12-25 时，这一天的前复权价是 8.62。前复权以 ``end_date`` 为基准，通过 ``adjust_type`` 显式选择价格口径。见 :doc:`data/price`\ 。
 
 ..  dropdown:: 财报会被追溯修订
     :color: warning
