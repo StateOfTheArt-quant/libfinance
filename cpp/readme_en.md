@@ -4,7 +4,7 @@
 
 ## Background
 
-`libfinance` is a financial data interface for quantitative research and backtesting. Chinese A-shares and
+`libfinance` is a financial data interface for quantitative investment research and live trading. Chinese A-shares and
 US equities share one vocabulary: the same security identifiers (`600000.XSHG`, `AAPL.US`), the same query
 functions and arguments, and the same table structure. The data is served by the libfinance server and covers
 prices, security information, trading calendars, corporate actions, share counts, financials, industries,

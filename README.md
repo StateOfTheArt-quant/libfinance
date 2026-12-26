@@ -5,7 +5,7 @@
   <img alt="libfinance" src="https://raw.githubusercontent.com/StateOfTheArt-quant/libfinance/main/docs/_shared/_static/img/libfinance_logo.svg" width="300">
 </picture>
 
-**面向量化研究与回测的金融数据接口 —— A 股与美股一套术语，Python、C++ 与 TypeScript 一套函数**
+**面向量化投研与实盘的金融数据接口 —— A 股与美股一套术语，Python、C++ 与 TypeScript 一套函数**
 
 [![PyPI](https://img.shields.io/pypi/v/libfinance?style=flat-square&logo=pypi&logoColor=white&label=PyPI)](https://pypi.org/project/libfinance/)
 [![docs zh-cn](https://img.shields.io/readthedocs/libfinance?style=flat-square&logo=readthedocs&logoColor=white&label=docs%20zh-cn)](https://libfinance.readthedocs.io/zh-cn/latest/)
@@ -24,7 +24,7 @@
 
 量化研究的结论依赖历史数据，而历史数据有三类常见的失真：证券代码会更名、复用，不同市场之间还会重号；财务报表在披露后会被修订，回测若读取最新版本，就用上了当时无从获得的信息；分红、拆股等公司行动改变价格的可比性，复权口径不一致会直接扭曲收益。研究与生产又常常分别使用 Python、C++ 与 TypeScript，几套接口的细微差别会让同一策略在迁移后得到不同的结果。
 
-`libfinance` 是面向量化研究与回测的金融数据客户端，覆盖 A 股与美股，提供 Python、C++ 与 TypeScript 三种实现。它以统一的证券标识、按时点（point-in-time）的数据版本和逐事件计算的复权因子组织行情、证券目录、交易日历、公司行动、股本、财务、行业 / 指数 / 主题成分与日频因子等数据；两个市场、三种语言遵循同一份接口契约，调用方式一致，差异只来自数据本身。
+`libfinance` 是面向量化投研与实盘的金融数据客户端，覆盖 A 股与美股，提供 Python、C++ 与 TypeScript 三种实现。它以统一的证券标识、按时点（point-in-time）的数据版本和逐事件计算的复权因子组织行情、证券目录、交易日历、公司行动、股本、财务、行业 / 指数 / 主题成分与日频因子等数据；两个市场、三种语言遵循同一份接口契约，调用方式一致，差异只来自数据本身。
 
 数据设计的四条约定：
 
