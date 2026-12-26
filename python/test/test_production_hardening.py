@@ -10,6 +10,7 @@ import socket
 import struct
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import lz4.frame
 import msgpack
@@ -190,6 +191,27 @@ def test_a_forked_child_gets_a_connection_of_its_own(server, monkeypatch):
     assert [queue.get(timeout=2) for _ in children] == [True] * 4
     assert mine == [os.getpid()] * 10
     parent.close()
+
+
+def test_first_calls_from_several_threads_share_one_connected_client(server, monkeypatch):
+    """v0.1.14: a second thread saw the client before it was connected and connected it again."""
+    srv = server(lambda f, a: ok(a["n"]), delay=0.02)
+    monkeypatch.setattr(client_module, "_CLIENT", None)
+    monkeypatch.setattr(client_module, "_DEFAULT_HOST", "127.0.0.1")
+    monkeypatch.setattr(client_module, "_DEFAULT_PORT", srv.port)
+    connect, connects = client_module.RpcClient.connect, []
+
+    def slow_connect(self):
+        connects.append(self)
+        time.sleep(0.05)
+        connect(self)
+
+    monkeypatch.setattr(client_module.RpcClient, "connect", slow_connect)
+    with ThreadPoolExecutor(8) as pool:
+        answers = list(pool.map(lambda n: client_module.get_client().call("echo", {"n": n}, timeout=5), range(8)))
+    assert answers == list(range(8))
+    assert len(connects) == 1
+    client_module.get_client().close()
 
 
 # ---------------------------------------------------------------- caches
