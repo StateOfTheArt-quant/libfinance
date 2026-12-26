@@ -4,6 +4,12 @@ Changelog
 
 Only changes that alter the behaviour of **existing code** are listed.
 
+0.1.15 (2026-12-26)
+===================
+
+- Python: **first calls made by several threads at once open one connection.** A later thread used to see the client
+  before it was connected and connected it again; now the others wait for the first thread and share its client.
+
 0.1.14 (2026-12-15)
 ===================
 
