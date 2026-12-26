@@ -17,6 +17,18 @@ from io import StringIO
 
 # 全局客户端实例（单例模式）
 _CLIENT = None
+# The first calls may come from several threads at once: one of them connects, the others wait for it.
+_CLIENT_LOCK = threading.RLock()
+
+
+def _renew_client_lock():
+    # Another thread of the parent may have held the lock when the process forked.
+    global _CLIENT_LOCK
+    _CLIENT_LOCK = threading.RLock()
+
+
+if hasattr(os, "register_at_fork"):
+    os.register_at_fork(after_in_child=_renew_client_lock)
 
 def deserialize_dataframe(json_str):
     return pd.read_json(StringIO(json_str), orient='table', convert_dates=True)
@@ -717,9 +729,11 @@ _DEFAULT_PORT = int(os.environ.get("LIBFINANCE_PORT") or 8080)
 # 初始化函数
 def init_client(host: str = _DEFAULT_HOST, port: int = _DEFAULT_PORT):
     global _CLIENT
-    if _CLIENT is None:
-        _CLIENT = RpcClient(host, port)
-        _CLIENT.connect()
+    with _CLIENT_LOCK:
+        if _CLIENT is None:
+            client = RpcClient(host, port)
+            client.connect()
+            _CLIENT = client          # visible to other threads only once it is connected
 
 def login(username: str, password: str):
     """以账号登录默认客户端（第一次调用时自动连接）。见 :meth:`RpcClient.login`。"""
@@ -727,12 +741,10 @@ def login(username: str, password: str):
 
 
 def get_client():
-    global _CLIENT
     if _CLIENT is None:
         try:
             init_client(host=_DEFAULT_HOST, port=_DEFAULT_PORT)
         except Exception as e:
-            _CLIENT = None
             raise RuntimeError(
                 f"Client auto-connect to {_DEFAULT_HOST}:{_DEFAULT_PORT} failed: {e}. "
                 "Call init_client(host=..., port=...) explicitly before using libfinance.api.*"

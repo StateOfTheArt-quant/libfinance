@@ -82,7 +82,7 @@ as_of 的共同含义与具体边界
    * - ``all_instruments`` / ``instruments``
      - 还原该业务时点有效的证券状态与代码映射
      - 无需另传 date
-   * - ``get_pit_financials_ex`` / ``get_factor``
+   * - ``get_pit_financials_ex``
      - 限制可使用的披露版本，避免使用后来的修订
      - start_quarter / end_quarter 选择报告期
    * - ``get_price``
@@ -109,26 +109,26 @@ as_of 的共同含义与具体边界
    import libfinance as lf
 
    as_of = "2024-06-28"
-   universe = lf.all_instruments(type="CS", market="cn", as_of=as_of)
-   print(universe[["order_book_id", "symbol", "listed_date"]].head(3))
+   universe = lf.all_instruments(type="stock", market="cn", as_of=as_of)
+   print(universe[["order_book_id", "name", "exchange"]].head(3))
 
    ids = universe["order_book_id"].head(3).tolist()
    for item in lf.instruments(ids, as_of=as_of):
-       print(item.order_book_id, item.symbol, item.type)
+       print(item.order_book_id, item.name, item.listed_date)
 
    if ids:
        financials = lf.get_pit_financials_ex(
-           ids, ["net_profit"], "2023q4", "2023q4",
+           ids, ["net_income"], "2023q4", "2023q4",
            as_of=as_of, statements="latest",
        )
        print(financials)
-       print(lf.get_factor(
-           ids, ["net_profit_ttm"], "2024q1", "2024q1", as_of=as_of,
+       print(lf.get_financial_metrics(
+           ids, ["roe_lf"], as_of, as_of,
        ))
 
 证券输出用于检查当时的身份，财务输出中的 ``info_date`` 用于核对披露时间。
 没有记录可能意味着截止时点尚未披露，不能用今天的值补回，也不能直接当成零。
-``get_factor`` 在这里查询财务衍生因子，与下一节的复权因子 exfactor 是不同概念。
+``get_financial_metrics`` 没有 ``as_of``\ ：它逐交易日给值，每天只用那天收盘后可见的报告。
 
 比较财报版本时，只改变观察时点，保持代码、字段和报告期不变：
 
@@ -137,7 +137,7 @@ as_of 的共同含义与具体边界
    for cutoff in ("2024-03-31", "2024-06-30", None):
        print("as_of =", cutoff)
        print(lf.get_pit_financials_ex(
-           "600000.XSHG", ["net_profit"], "2023q4", "2023q4",
+           "600000.XSHG", ["net_income"], "2023q4", "2023q4",
            as_of=cutoff, statements="all",
        ))
 

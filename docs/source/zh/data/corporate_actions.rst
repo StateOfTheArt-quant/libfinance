@@ -33,19 +33,16 @@
 ..  code-block:: python
 
     >>> from libfinance import get_dividends
-    >>> get_dividends("600000.XSHG", start_date="2023-01-01", end_date="2026-09-01")
+    >>> get_dividends("600000.XSHG", start_date="2023-01-01", end_date="2026-09-01",
+    ...               fields=["ex_date", "cash_per_share", "currency", "record_date", "payable_date"])
 
 ..  code-block:: text
 
-      order_book_id    ex_date dist_kind   marker cash_per_share currency  \
-    0   600000.XSHG 2023-07-21      CASH  REGULAR           0.32      CNY
-    1   600000.XSHG 2024-07-18      CASH  REGULAR          0.321      CNY
-    2   600000.XSHG 2025-07-16      CASH  REGULAR           0.41      CNY
-    3   600000.XSHG 2026-07-16      CASH  REGULAR           0.42      CNY
-
-      bonus_per_share transfer_per_share  declaration_date record_date payable_date
-    0             0.0                0.0        2023-07-13  2023-07-20   2023-07-21
-    ...
+      order_book_id     ex_date  cash_per_share currency record_date payable_date
+    0   600000.XSHG  2023-07-21           0.320      CNY  2023-07-20   2023-07-21
+    1   600000.XSHG  2024-07-18           0.321      CNY  2024-07-17   2024-07-18
+    2   600000.XSHG  2025-07-16           0.410      CNY  2025-07-15   2025-07-16
+    3   600000.XSHG  2026-07-16           0.420      CNY  2026-07-15   2026-07-16
 
 几个关键字段：
 
@@ -74,9 +71,10 @@
 ..  code-block:: python
 
     >>> from libfinance import get_splits
-    >>> get_splits("600000.XSHG", start_date="2000-01-01", end_date="2026-09-01")
-      order_book_id    ex_date event_type ratio_from ratio_to record_date payable_date
-    0   600000.XSHG 2006-05-12      SPLIT       10.0     13.0  2006-05-10   2006-05-12
+    >>> get_splits("600000.XSHG", start_date="2000-01-01", end_date="2026-09-01",
+    ...            fields=["ex_date", "ratio_from", "ratio_to", "record_date", "payable_date"])
+      order_book_id     ex_date  ratio_from  ratio_to record_date payable_date
+    0   600000.XSHG  2006-05-12        10.0      13.0  2006-05-10   2006-05-12
 
 ``ratio_from`` / ``ratio_to`` 读作"10 股变成 13 股"。
 
@@ -87,7 +85,7 @@
 
 ..  warning::
 
-    对 A 股代码调用 :func:`~libfinance.get_spinoffs`\ ，得到的是"该市场未绑定"的错误，
+    对 A 股代码调用 :func:`~libfinance.get_spinoffs`\ ，得到的是"只支持美股"的错误，
     **不是**"这段时间没有分拆"。两者含义完全不同。
 
 分拆的估值列要连着口径一起看：除权需要一个金额，而子公司在除权当日往往还没有独立的

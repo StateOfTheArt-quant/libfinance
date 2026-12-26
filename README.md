@@ -5,7 +5,7 @@
   <img alt="libfinance" src="https://raw.githubusercontent.com/StateOfTheArt-quant/libfinance/main/docs/_shared/_static/img/libfinance_logo.svg" width="300">
 </picture>
 
-**面向量化研究与回测的金融数据接口 —— A 股与美股一套术语，Python、C++ 与 TypeScript 一套函数**
+**面向量化投研与实盘的金融数据接口 —— A 股与美股一套术语，Python、C++ 与 TypeScript 一套函数**
 
 [![PyPI](https://img.shields.io/pypi/v/libfinance?style=flat-square&logo=pypi&logoColor=white&label=PyPI)](https://pypi.org/project/libfinance/)
 [![docs zh-cn](https://img.shields.io/readthedocs/libfinance?style=flat-square&logo=readthedocs&logoColor=white&label=docs%20zh-cn)](https://libfinance.readthedocs.io/zh-cn/latest/)
@@ -24,7 +24,7 @@
 
 量化研究的结论依赖历史数据，而历史数据有三类常见的失真：证券代码会更名、复用，不同市场之间还会重号；财务报表在披露后会被修订，回测若读取最新版本，就用上了当时无从获得的信息；分红、拆股等公司行动改变价格的可比性，复权口径不一致会直接扭曲收益。研究与生产又常常分别使用 Python、C++ 与 TypeScript，几套接口的细微差别会让同一策略在迁移后得到不同的结果。
 
-`libfinance` 是面向量化研究与回测的金融数据客户端，覆盖 A 股与美股，提供 Python、C++ 与 TypeScript 三种实现。它以统一的证券标识、按时点（point-in-time）的数据版本和逐事件计算的复权因子组织行情、证券目录、交易日历、公司行动、股本、财务、行业 / 指数 / 主题成分与日频因子等数据；两个市场、三种语言遵循同一份接口契约，调用方式一致，差异只来自数据本身。
+`libfinance` 是面向量化投研与实盘的金融数据客户端，覆盖 A 股与美股，提供 Python、C++ 与 TypeScript 三种实现。它以统一的证券标识、按时点（point-in-time）的数据版本和逐事件计算的复权因子组织行情、证券目录、交易日历、公司行动、股本、财务、行业 / 指数 / 主题成分与日频因子等数据；两个市场、三种语言遵循同一份接口契约，调用方式一致，差异只来自数据本身。
 
 数据设计的四条约定：
 
@@ -54,7 +54,7 @@ pip install -e .
 
 ## 快速开始
 
-按[安装与连接说明](https://libfinance.readthedocs.io/zh-cn/latest/getting_started/installation.html)配置服务后即可查询。以下输出均为真实运行结果，数据持续更新，行数与数值可能不同。
+安装后直接查询，不需要注册或配置；每个 IP 每天有 250 MB 的免费流量。以下输出均为真实运行结果，数据持续更新，行数与数值可能不同。
 
 **证券目录** —— 两个市场在同一张表里，列相同：
 
@@ -205,7 +205,7 @@ get_trading_dates("2024-01-01", "2024-01-31", market="us")   # 不涉及具体�
 | --- | --- |
 | [📘 中文文档](https://libfinance.readthedocs.io/zh-cn/latest/) | 概念设计、数据说明、操作指南与 API 参考 |
 | [📗 English documentation](https://libfinance.readthedocs.io/en/latest/) | The same documentation tree in English |
-| [💻 示例代码](https://github.com/StateOfTheArt-quant/libfinance/tree/main/example) | 按数据族排序的可运行示例（Python 与 C++ 一一对应），与 API 参考对照阅读 |
+| [💻 示例代码](https://github.com/StateOfTheArt-quant/libfinance/tree/main/example) | 按数据族排序的可运行示例（Python、C++ 与 TypeScript 一一对应），与 API 参考对照阅读 |
 | [🧩 操作指南](https://libfinance.readthedocs.io/zh-cn/latest/howto/index.html) | 取行情面板、PIT 回测、订阅实时行情等成套做法 |
 | [🩺 故障排查](https://libfinance.readthedocs.io/zh-cn/latest/howto/troubleshooting.html) | 按**症状**编排：看到什么现象，就从哪一行开始 |
 
@@ -223,4 +223,10 @@ API 参考按合约信息和交易日历、行情、基本面、行业与指数�
 | `contract/conformance/` | 同一组调用分别经 Python、C++、TypeScript 客户端与裸 HTTP 发给同一个服务端，逐项比对答案 |
 | `python/` | Python 客户端（PyPI 上的 `libfinance`） |
 | `cpp/` | C++ 客户端 |
+| `ts/` | TypeScript 客户端（npm 上的 `@stateoftheart-quant/libfinance`） |
+| `example/` | 可运行的示例 |
 | `docs/` | 文档（中英双语） |
+
+## 许可证
+
+[MIT](https://github.com/StateOfTheArt-quant/libfinance/blob/main/LICENSE)

@@ -1,0 +1,15 @@
+{
+  "name": "libfinance-examples",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@stateoftheart-quant/libfinance": "^0.1.14"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "~5.6.3"
+  }
+}

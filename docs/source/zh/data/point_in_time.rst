@@ -22,18 +22,19 @@
 ..  code-block:: python
 
     >>> from libfinance import get_pit_financials_ex
-    >>> get_pit_financials_ex("000016.XSHE", ["net_profit"], "2023q4", "2023q4",
+    >>> get_pit_financials_ex("000016.XSHE", ["net_income"], "2023q4", "2023q4",
     ...                       statements="all")
 
 ..  code-block:: text
 
-      order_book_id quarter  info_date    net_profit  if_adjusted
-    0   000016.XSHE  2023q4 2024-04-02 -2.635887e+09            0
-    1   000016.XSHE  2023q4 2024-04-29 -2.635887e+09            1
-    2   000016.XSHE  2023q4 2024-08-31 -2.635887e+09            1
-    3   000016.XSHE  2023q4 2024-10-31 -2.635887e+09            1
-    4   000016.XSHE  2023q4 2025-04-15 -2.635887e+09            1
-    5   000016.XSHE  2023q4 2026-04-29 -2.730376e+09            1
+                           info_date    net_income  if_adjusted
+    order_book_id quarter
+    000016.XSHE   2023q4  2024-04-02 -2.635887e+09            0
+                  2023q4  2024-04-29 -2.635887e+09            1
+                  2023q4  2024-08-31 -2.635887e+09            1
+                  2023q4  2024-10-31 -2.635887e+09            1
+                  2023q4  2025-04-15 -2.635887e+09            1
+                  2023q4  2026-04-29 -2.730376e+09            1
 
 最后一行：\ **2026 年 4 月**\ ，这份 2023 年的年报被改了——亏损从 26.36 亿修订成 27.30 亿，
 多了 3.6%。
@@ -47,14 +48,14 @@
 
 ..  code-block:: python
 
-    >>> get_pit_financials_ex("000016.XSHE", ["net_profit"], "2023q4", "2023q4",
+    >>> get_pit_financials_ex("000016.XSHE", ["net_income"], "2023q4", "2023q4",
     ...                       as_of="2024-06-30")
-                           info_date    net_profit  if_adjusted
+                           info_date    net_income  if_adjusted
     order_book_id quarter
     000016.XSHE   2023q4  2024-04-29 -2.635887e+09            1
 
-    >>> get_pit_financials_ex("000016.XSHE", ["net_profit"], "2023q4", "2023q4")
-                           info_date    net_profit  if_adjusted
+    >>> get_pit_financials_ex("000016.XSHE", ["net_income"], "2023q4", "2023q4")
+                           info_date    net_income  if_adjusted
     order_book_id quarter
     000016.XSHE   2023q4  2026-04-29 -2.730376e+09            1
 
@@ -68,26 +69,24 @@
     判断标准很简单：如果你的代码里有一个"当前模拟到的日期"，那么每一次财务数据查询
     都应该带上它。
 
-``as_of`` 与 ``date`` 不是一回事
-================================
-
-这两个词很容易混：
+``as_of`` 与报告期不是一回事
+============================
 
 ..  list-table::
     :header-rows: 1
-    :widths: 16 40 44
+    :widths: 30 34 36
 
     *   - 参数
         - 问的是
         - 例子
     *   - ``as_of``
         - **知识**\ 的截止时间：站在哪一天回头看
-        - "用 2024-06-30 时已经披露的那一版年报"
-    *   - ``date``
-        - **数据**\ 本身的日期：要哪一天的数据
-        - "要 2024-06-30 这一天的指数成分"
+        - "用 2024-06-30 时已经披露的那一版"
+    *   - ``start_quarter`` / ``end_quarter``
+        - **数据**\ 所属的报告期：要哪几个季度
+        - "要 2023 年年报（\ ``2023q4``\ ）"
 
-一个是"什么时候知道的"，一个是"什么时候的事"。财务数据两者都需要；行情只需要后者。
+一个是"什么时候知道的"，一个是"什么时候的事"，回测里两者都要给。
 
 ``info_date`` 与 ``if_adjusted``
 ================================

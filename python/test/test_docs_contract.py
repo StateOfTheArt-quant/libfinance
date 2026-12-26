@@ -173,6 +173,13 @@ def test_names_used_by_examples_are_documented():
     assert not missing, "example/ 用到但文档没覆盖的接口: {}".format(missing)
 
 
+def test_the_pypi_readme_is_the_repository_readme():
+    """python/README.md is the PyPI page; it had fallen behind README.md."""
+    if not (_REPO / "README.md").is_file():
+        pytest.skip("not a checkout")
+    assert (_REPO / "python" / "README.md").read_text(encoding="utf-8") == (_REPO / "README.md").read_text(encoding="utf-8")
+
+
 def test_login_stays_out_of_the_docs_for_now():
     """``login`` is for administrators reading private data; it is not introduced to users yet.
 

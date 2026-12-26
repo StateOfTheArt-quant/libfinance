@@ -27,18 +27,19 @@ Net profit for ``000016.XSHE`` (\*ST Konka A) FY2023 exists here in six versions
 .. code-block:: python
 
     >>> from libfinance import get_pit_financials_ex
-    >>> get_pit_financials_ex("000016.XSHE", ["net_profit"], "2023q4", "2023q4",
+    >>> get_pit_financials_ex("000016.XSHE", ["net_income"], "2023q4", "2023q4",
     ...                       statements="all")
 
 .. code-block:: text
 
-      order_book_id quarter  info_date    net_profit  if_adjusted
-    0   000016.XSHE  2023q4 2024-04-02 -2.635887e+09            0
-    1   000016.XSHE  2023q4 2024-04-29 -2.635887e+09            1
-    2   000016.XSHE  2023q4 2024-08-31 -2.635887e+09            1
-    3   000016.XSHE  2023q4 2024-10-31 -2.635887e+09            1
-    4   000016.XSHE  2023q4 2025-04-15 -2.635887e+09            1
-    5   000016.XSHE  2023q4 2026-04-29 -2.730376e+09            1
+                           info_date    net_income  if_adjusted
+    order_book_id quarter
+    000016.XSHE   2023q4  2024-04-02 -2.635887e+09            0
+                  2023q4  2024-04-29 -2.635887e+09            1
+                  2023q4  2024-08-31 -2.635887e+09            1
+                  2023q4  2024-10-31 -2.635887e+09            1
+                  2023q4  2025-04-15 -2.635887e+09            1
+                  2023q4  2026-04-29 -2.730376e+09            1
 
 Look at the last row: in **April 2026**, this 2023 annual report was revised — the
 loss grew from 2.636bn to 2.730bn, 3.6% larger.
@@ -53,14 +54,14 @@ that appeared two years later.
 
 .. code-block:: python
 
-    >>> get_pit_financials_ex("000016.XSHE", ["net_profit"], "2023q4", "2023q4",
+    >>> get_pit_financials_ex("000016.XSHE", ["net_income"], "2023q4", "2023q4",
     ...                       as_of="2024-06-30")
-                           info_date    net_profit  if_adjusted
+                           info_date    net_income  if_adjusted
     order_book_id quarter
     000016.XSHE   2023q4  2024-04-29 -2.635887e+09            1
 
-    >>> get_pit_financials_ex("000016.XSHE", ["net_profit"], "2023q4", "2023q4")
-                           info_date    net_profit  if_adjusted
+    >>> get_pit_financials_ex("000016.XSHE", ["net_income"], "2023q4", "2023q4")
+                           info_date    net_income  if_adjusted
     order_book_id quarter
     000016.XSHE   2023q4  2026-04-29 -2.730376e+09            1
 
@@ -75,27 +76,25 @@ Same quarter, same field: seen from June 2024 it is ``-2.636bn``, seen today it 
     The test is simple: if your code has a "current simulated date", every
     financial query should carry it.
 
-``as_of`` is not ``date``
-=========================
-
-These two are easy to conflate:
+``as_of`` is not the reporting period
+=====================================
 
 .. list-table::
     :header-rows: 1
-    :widths: 16 40 44
+    :widths: 30 34 36
 
     *   - Parameter
         - Asks about
         - Example
     *   - ``as_of``
         - the **knowledge** cutoff: which day you are looking back from
-        - "the version of the annual report published as of 2024-06-30"
-    *   - ``date``
-        - the **data** date: which day's data you want
-        - "index constituents on 2024-06-30"
+        - "the version published as of 2024-06-30"
+    *   - ``start_quarter`` / ``end_quarter``
+        - the **reporting period** the data belongs to
+        - "the 2023 annual report (``2023q4``)"
 
-One is "when did we know it", the other is "when did it happen". Financial data
-needs both; prices need only the second.
+One is "when did we know it", the other is "when did it happen". A backtest
+passes both.
 
 ``info_date`` and ``if_adjusted``
 =================================

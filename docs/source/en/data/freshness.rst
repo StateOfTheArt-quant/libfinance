@@ -10,12 +10,12 @@ The symptom:
 .. code-block:: python
 
     >>> import datetime
-    >>> today = datetime.date.today().isoformat()      # '2026-09-19'
-    >>> get_price(["600000.XSHG"], "2026-09-01", today)
-    UserWarning: get_price: end_date=2026-09-19 超出行情覆盖（最新已收盘交易日
-                 2026-09-18）...
-    RpcError: XSHG query 2026-09-01..2026-09-19 is outside coverage
-              2000-01-04..2026-09-18; a date this release does not reach is not
+    >>> today = datetime.date.today().isoformat()      # '2026-12-26'
+    >>> get_price(["600000.XSHG"], "2026-12-01", today)
+    UserWarning: get_price: end_date=2026-12-26 超出行情覆盖（最新已收盘交易日
+                 2026-12-25）...
+    RpcError: XSHG query 2026-12-01..2026-12-26 is outside coverage
+              2000-01-04..2026-12-25; a date this release does not reach is not
               a date with no trading
 
 Three different upper bounds
@@ -47,7 +47,7 @@ Which yields the counter-intuitive conclusion:
 .. admonition:: A day on the calendar is not a day with prices
     :class: important
 
-    The calendar says 2026-12-31 is confirmed; prices stop at 2026-09-18. They
+    The calendar says 2027-12-31 is confirmed; prices stop at 2026-12-25. They
     answer different questions: the calendar says whether the market is open, the
     price data says whether that day's numbers have arrived.
 
@@ -63,10 +63,17 @@ Asking for the bound
 
     >>> from libfinance import get_price_coverage
     >>> get_price_coverage()
-    {'XSHE': {'start': '2000-01-04', 'end': '2026-09-18',
-              'raw_end': '2026-09-18', 'adjust_cutoff': '2026-09-18'},
-     'XSHG': {'start': '2000-01-04', 'end': '2026-09-18',
-              'raw_end': '2026-09-18', 'adjust_cutoff': '2026-09-18'}}
+    {'stock': {'XBSE': {'start': '2021-11-15', 'end': '2026-12-25',
+                        'raw_end': '2026-12-25', 'adjust_cutoff': '2026-12-28'},
+               'XSHE': {'start': '2000-01-04', 'end': '2026-12-25',
+                        'raw_end': '2026-12-25', 'adjust_cutoff': '2026-12-28'},
+               'XSHG': {'start': '2000-01-04', 'end': '2026-12-25',
+                        'raw_end': '2026-12-25', 'adjust_cutoff': '2026-12-28'}},
+     'index': {'XSHE': {'start': '2000-01-04', 'end': '2026-12-25', 'raw_end': '2026-12-25'},
+               'XSHG': {'start': '2000-01-04', 'end': '2026-12-25', 'raw_end': '2026-12-25'}}}
+
+Keyed by security type (``stock`` / ``index``), then by exchange. Indexes are not
+adjusted, so they have no ``adjust_cutoff``.
 
 .. list-table::
     :header-rows: 1
@@ -91,12 +98,12 @@ For US equities pass ``market="us"``:
 .. code-block:: python
 
     >>> get_price_coverage(market="us")
-    {'US': {'start': None, 'end': '2026-08-21',
-            'raw_end': None, 'adjust_cutoff': '2026-08-21'}}
+    {'stock': {'US': {'start': '1962-01-02', 'end': '2026-08-21',
+                      'raw_end': '2026-08-21', 'adjust_cutoff': '2026-08-21'}},
+     'index': {'XNYS': {'start': '1969-12-31', 'end': '2026-12-24', 'raw_end': '2026-12-24'}}}
 
-US upstream data is partitioned by month, so there is no day-level bound — and
-this function will **not** invent one from a month. The bound for adjusted prices
-comes from the adjustment cutoff, which is day-level and authoritative.
+US stocks are under the key ``US``. Their bound is independent of the A-share one,
+so ask for each market separately.
 
 The calendar bound is separate
 ==============================
@@ -107,8 +114,9 @@ The calendar bound is separate
 
     >>> from libfinance import get_calendar_coverage
     >>> get_calendar_coverage()
-    {'history_start': Timestamp('1990-12-19 00:00:00'),
-     'confirmed_through': Timestamp('2026-12-31 00:00:00')}
+    {'confirmed_through': Timestamp('2027-12-31 00:00:00'),
+     'exchanges': ['XBSE', 'XSHE', 'XSHG'],
+     'history_start': Timestamp('1990-12-01 00:00:00')}
 
 The other end can be clamped too
 ================================
@@ -149,7 +157,7 @@ To express "the last N sessions", ask for the bound first, then count back in
 
     from libfinance import get_price, get_price_coverage, get_n_trading_dates_until
 
-    end = min(v["end"] for v in get_price_coverage().values())
+    end = min(v["end"] for v in get_price_coverage()["stock"].values())
     sessions = get_n_trading_dates_until(end, 10)
 
     df = get_price(["600000.XSHG"],

@@ -18,28 +18,28 @@
     codes = ["000001.XSHE", "000016.XSHE", "600000.XSHG"]
 
     # 回测日能看到的
-    past = get_pit_financials_ex(codes, ["net_profit"], "2023q4", "2023q4",
+    past = get_pit_financials_ex(codes, ["net_income"], "2023q4", "2023q4",
                                  as_of="2024-06-30")
     # 今天能看到的（不传 as_of）
-    now = get_pit_financials_ex(codes, ["net_profit"], "2023q4", "2023q4")
+    now = get_pit_financials_ex(codes, ["net_income"], "2023q4", "2023q4")
 
 ..  code-block:: text
 
     >>> past
-                           info_date    net_profit  if_adjusted
+                           info_date    net_income  if_adjusted
     order_book_id quarter
     000001.XSHE   2023q4  2024-04-20  4.645500e+10            1
     000016.XSHE   2023q4  2024-04-29 -2.635887e+09            1
     600000.XSHG   2023q4  2024-04-30  3.742900e+10            1
 
     >>> now
-                           info_date    net_profit  if_adjusted
+                           info_date    net_income  if_adjusted
     order_book_id quarter
     000001.XSHE   2023q4  2026-03-21  4.645500e+10            1
     000016.XSHE   2023q4  2026-04-29 -2.730376e+09            1
     600000.XSHG   2023q4  2026-03-31  3.742900e+10            1
 
-    >>> now["net_profit"] - past["net_profit"]
+    >>> now["net_income"] - past["net_income"]
     000001.XSHE  2023q4            0.00
     000016.XSHE  2023q4    -94489273.48        <- 差了 9448 万
     600000.XSHG  2023q4            0.00
@@ -57,7 +57,9 @@
     from libfinance import (get_trading_dates, get_index_weights,
                             get_pit_financials_ex, get_price)
 
-    for d in get_trading_dates("2024-01-01", "2024-06-30"):
+    # 每月最后一个交易日调仓
+    dates = get_trading_dates("2024-01-01", "2024-06-30").to_series()
+    for d in dates.groupby(dates.dt.to_period("M")).last():
         day = d.strftime("%Y-%m-%d")
 
         # 1. 那一天的股票池（也要按那一天取）
@@ -65,7 +67,7 @@
         codes = list(pool["order_book_id"])
 
         # 2. 那一天能看到的财务数据
-        fin = get_pit_financials_ex(codes, ["net_profit"], "2023q1", "2023q4",
+        fin = get_pit_financials_ex(codes, ["net_income"], "2023q1", "2023q4",
                                     as_of=day)
 
         # 3. 行情（行情不会被修订，不需要 as_of）
@@ -87,8 +89,8 @@
         - **需要**
         - 财报会被追溯修订
     *   - :func:`~libfinance.get_financial_metrics`
-        - **需要**
-        - 基于财报算出来的
+        - 不需要
+        - 每个交易日的值只用那天收盘后可见的报告，按日期取即可
     *   - :func:`~libfinance.get_dividends` 等公司行动
         - **需要**
         - 事件会被修订或撤销
@@ -102,8 +104,7 @@
         - 不需要
         - 日历是事实
 
-:func:`~libfinance.get_index_weights` 用的是 ``date``\ ，含义是"那一天的成分"，效果相同；行业的三个函数
-（\ :func:`~libfinance.get_instrument_industry` 等）直接收 ``as_of``\ 。
+指数、行业、主题的成分与权重函数都收 ``as_of``\ ，回测里同样要传。
 
 怎么确认自己做对了
 ==================
@@ -133,14 +134,15 @@
 
 ..  code-block:: python
 
-    >>> get_pit_financials_ex("000016.XSHE", ["net_profit"], "2023q4", "2023q4",
+    >>> get_pit_financials_ex("000016.XSHE", ["net_income"], "2023q4", "2023q4",
     ...                       statements="all")
-      order_book_id quarter  info_date    net_profit  if_adjusted
-    0   000016.XSHE  2023q4 2024-04-02 -2.635887e+09            0
-    1   000016.XSHE  2023q4 2024-04-29 -2.635887e+09            1
-    2   000016.XSHE  2023q4 2024-08-31 -2.635887e+09            1
-    3   000016.XSHE  2023q4 2024-10-31 -2.635887e+09            1
-    4   000016.XSHE  2023q4 2025-04-15 -2.635887e+09            1
-    5   000016.XSHE  2023q4 2026-04-29 -2.730376e+09            1
+                           info_date    net_income  if_adjusted
+    order_book_id quarter
+    000016.XSHE   2023q4  2024-04-02 -2.635887e+09            0
+                  2023q4  2024-04-29 -2.635887e+09            1
+                  2023q4  2024-08-31 -2.635887e+09            1
+                  2023q4  2024-10-31 -2.635887e+09            1
+                  2023q4  2025-04-15 -2.635887e+09            1
+                  2023q4  2026-04-29 -2.730376e+09            1
 
 ``if_adjusted`` 为 ``0`` 的是原始披露值。更多说明见 :doc:`../data/point_in_time`\ 。

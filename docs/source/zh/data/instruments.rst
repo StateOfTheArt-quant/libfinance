@@ -30,18 +30,16 @@
 后缀不能省。同一串数字在两个交易所可能都存在——``000001.XSHG`` 是上证指数，
 ``000001.XSHE`` 是平安银行，靠后缀区分。
 
-..  warning::
+代码少了后缀会直接报错；写法正确但查不到的代码，\ :func:`~libfinance.instruments` 返回 ``None``\ ：
 
-    代码写得不完整时，\ :func:`~libfinance.instruments` 返回 ``None``\ ，\ **不报错**\ ：
+..  code-block:: python
 
-    ..  code-block:: python
+    >>> instruments("600000")
+    RpcError: RpcError(code=2001): '600000' is not <code>.<namespace>
+    >>> instruments("999999.XSHG")
+    None
 
-        >>> instruments("600000")      # 少了后缀
-        None
-
-    所以拿到 ``None`` 先检查代码拼写，而不是以为这只证券不存在。
-
-``order_book_id`` 是代码，\ ``symbol`` 是名称
+``order_book_id`` 是代码，\ ``name`` 是名称
 =============================================
 
 这两个词容易记反，记住这一条就行：
@@ -52,7 +50,7 @@
     >>> ins = instruments("600000.XSHG")
     >>> ins.order_book_id
     '600000.XSHG'
-    >>> ins.symbol
+    >>> ins.name
     '浦发银行'
 
 单个代码返回一个 :class:`~libfinance.api.instrument.Instrument` 对象，代码列表返回
@@ -60,11 +58,10 @@
 
 ..  code-block:: python
 
-    >>> instruments(["000001.XSHE", "000300.XSHG"])
-    [Instrument(order_book_id='000001.XSHE', symbol='平安银行', type='CS',
-                market='cn', listed_date='1991-04-03T00:00:00.000'),
-     Instrument(order_book_id='000300.XSHG', symbol='沪深300', type='INDX',
-                market='cn')]
+    >>> for ins in instruments(["000001.XSHE", "000300.XSHG"]):
+    ...     print(ins.order_book_id, ins.name, ins.type, ins.market)
+    000001.XSHE 平安银行 stock CN
+    000300.XSHG 沪深300 index CN
 
 查不到的代码会被\ **跳过**\ ，不会在列表里留一个占位——所以返回列表的长度可能比你传进去的
 少。需要一一对应的话，自己按 ``order_book_id`` 建字典。
@@ -77,37 +74,37 @@
 ..  code-block:: python
 
     >>> from libfinance import all_instruments
-    >>> df = all_instruments(type="CS")
+    >>> df = all_instruments(type="stock")
     >>> df.shape
-    (10616, 6)
+    (10924, 6)
     >>> df.head(3)
-      order_book_id symbol type market              listed_date  de_listed_date
-    0   000001.XSHE   平安银行   CS     cn  1991-04-03T00:00:00.000             NaN
-    1   000002.XSHE  万  科Ａ   CS     cn  1991-01-29T00:00:00.000             NaN
-    2   000006.XSHE   深振业Ａ   CS     cn  1992-04-27T00:00:00.000             NaN
+      order_book_id   type market  name exchange source
+    0   688669.XSHG  stock     CN  聚石化学     XSHG   XSHG
+    1   603052.XSHG  stock     CN  可川科技     XSHG   XSHG
+    2   600298.XSHG  stock     CN  安琪酵母     XSHG   XSHG
 
 ``type`` 的取值：
 
 ..  list-table::
     :header-rows: 1
-    :widths: 24 24 52
+    :widths: 30 70
 
     *   - ``type``
-        - 别名
         - 含义
-    *   - ``CS``
-        - ``STOCK``
+    *   - ``stock``
         - 股票
-    *   - ``INDX``
-        - ``INDEX``
+    *   - ``index``
         - 指数
+    *   - ``industry``
+        - 行业
+    *   - ``theme``
+        - 主题
 
 美股传 ``market="us"``\ ：
 
 ..  code-block:: python
 
-    >>> us = all_instruments(market="us")
-    >>> us[us["type"] == "CS"].head()
+    >>> all_instruments(type="stock", market="us").head()
 
 ..  note::
 
@@ -131,10 +128,9 @@
     >>> instruments("600837.XSHG")            # 按今天问
     None
 
-    >>> instruments("600837.XSHG", as_of="2022-09-20")   # 按 2022 年问
-    Instrument(order_book_id='600837.XSHG', symbol='海通证券', type='CS', market='cn',
-               listed_date='1994-02-24T00:00:00.000',
-               de_listed_date='2025-03-04T00:00:00.000')
+    >>> ins = instruments("600837.XSHG", as_of="2022-09-20")   # 按 2022 年问
+    >>> ins.name, ins.listed_date
+    ('海通证券', '1994-02-24')
 
 **怎么处理**\ ：\ :func:`~libfinance.get_price` 会按你给的 ``end_date``\ （而不是今天）去
 解析代码，所以查历史区间时退市股能正常返回，不需要你做任何额外的事：

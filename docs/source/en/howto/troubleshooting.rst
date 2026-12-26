@@ -59,7 +59,7 @@ The numbers don't match what I expected
           :func:`~libfinance.get_dividends`, see :doc:`../data/corporate_actions`
     *   - Backtest returns look implausibly good
         - Suspect look-ahead bias: did financial queries carry ``as_of``, did the
-          universe carry ``date``? See :doc:`pit_backtest`
+          universe carry ``as_of``? See :doc:`pit_backtest`
     *   - Financials differ from the published annual report
         - You may have a restated version. Check ``info_date`` and ``if_adjusted``
 
@@ -87,7 +87,7 @@ Reading common errors
     *   - ``order_book_ids: at least one valid instrument expected``
         - None of the codes resolved. Look above for "invalid order_book_id"
           warnings — usually a spelling or suffix problem
-    *   - ``frequency='5d' 不支持；上游目前只有日频 artifact``
+    *   - ``frequency='5d' is not published; only ['1d']``
         - Daily bars only. Use ``frequency="1d"``
     *   - ``has N corporate action(s) with no factor in this release``
         - Back-adjustment spans an unpriceable historical event. The message names
@@ -109,6 +109,8 @@ Reading common errors
     *   - ``RpcError(code=1401): 单次请求的应答约 …，超过单次上限`` (over the per-call cap)
         - One answer over 512 MB (the table in memory). Fewer codes, a shorter range or fewer fields /
           factors, in several calls
+    *   - ``RpcError(code=2001): '600000' is not <code>.<namespace>``
+        - The code has no suffix. Use ``"600000.XSHG"``
     *   - ``RpcError(code=1201)`` / ``(code=1202)``
         - The server refused this call's permissions; contact the service administrator
     *   - ``Array type doesn't match type of values set``
@@ -124,10 +126,8 @@ I got ``None`` back
 
     *   - Situation
         - Cause
-    *   - ``instruments("600000")`` returns ``None``
-        - The code has no suffix. Use ``"600000.XSHG"``
     *   - ``instruments(delisted_code)`` returns ``None``
-        - Not present in today's universe. Pass ``date=`` to resolve historically,
+        - Not present in today's universe. Pass ``as_of=`` to resolve historically,
           see :doc:`../data/instruments`
     *   - ``get_last_quotes`` values are ``None``
         - No snapshot available right now (outside trading hours, or no live feed)

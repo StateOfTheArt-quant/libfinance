@@ -12,7 +12,7 @@ suspension or simply no trading.
     >>> get_trading_dates("2024-05-11", "2024-05-20")
     DatetimeIndex(['2024-05-13', '2024-05-14', '2024-05-15', '2024-05-16',
                    '2024-05-17', '2024-05-20'],
-                  dtype='datetime64[ns]', freq=None)
+                  dtype='datetime64[us]', freq=None)
 
 You pass calendar dates for the range endpoints; you get back only sessions.
 11–12 May is a weekend, as is 18–19 May.
@@ -53,7 +53,7 @@ Common operations
     242
     >>> get_n_trading_dates_until("2024-03-11", 5)
     DatetimeIndex(['2024-03-05', '2024-03-06', '2024-03-07', '2024-03-08',
-                   '2024-03-11'], dtype='datetime64[ns]', freq=None)
+                   '2024-03-11'], dtype='datetime64[us]', freq=None)
 
 US market
 =========
@@ -75,20 +75,21 @@ The calendar is not unbounded. It has an explicit **confirmed range**:
 
     >>> from libfinance import get_calendar_coverage
     >>> get_calendar_coverage()
-    {'history_start': Timestamp('1990-12-19 00:00:00'),
-     'confirmed_through': Timestamp('2026-12-31 00:00:00')}
+    {'confirmed_through': Timestamp('2027-12-31 00:00:00'),
+     'exchanges': ['XBSE', 'XSHE', 'XSHG'],
+     'history_start': Timestamp('1990-12-01 00:00:00')}
 
 ``confirmed_through`` is how far the publisher has confirmed. Exchanges announce
 next year's holidays in advance, so this date is usually in the **future** — the
-service above is confirmed to year end.
+calendar above is confirmed to the end of 2027.
 
 Querying outside the range raises:
 
 .. code-block:: python
 
-    >>> get_trading_dates("2027-01-01", "2027-01-10")
-    CalendarCoverageError: cn 的查询 2027-01-01 超出 release 确认范围
-                           1990-12-19..2026-12-31
+    >>> get_trading_dates("2028-01-01", "2028-01-10")
+    CalendarCoverageError: cn 的查询 2028-01-01 超出 release 确认范围
+                           1990-12-01..2027-12-31
 
 .. admonition:: Why raise instead of returning nothing
     :class: important
@@ -108,6 +109,6 @@ Querying outside the range raises:
 .. warning::
 
     **A confirmed calendar date is not a date with prices.** The calendar reaches
-    2026-12-31; prices only reach the last closed session. These are two different
+    2027-12-31; prices only reach the last closed session. These are two different
     upper bounds, and confusing them is the most common source of errors — see
     :doc:`freshness`.

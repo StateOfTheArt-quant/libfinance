@@ -3,7 +3,7 @@ Prices and adjustment
 =========================
 
 :func:`~libfinance.get_price` returns daily bars. This chapter exists to make one
-thing clear: **the prices you get are usually not the prices that traded.**
+thing clear: **the prices you get are not necessarily the prices that traded.**
 
 .. code-block:: python
 
@@ -12,12 +12,12 @@ thing clear: **the prices you get are usually not the prices that traded.**
 
 .. code-block:: text
 
-                              open      high       low     close        volume      turnover
+                               open   high    low  close       volume      turnover  limit_up  limit_down
     order_book_id datetime
-    000001.XSHE   2024-03-01  8.897049  8.905450  8.762627  8.813035  2.175959e+08  1.917689e+09
-                  2024-03-04  8.779430  8.821436  8.670212  8.678613  1.971024e+08  1.719563e+09
-                  2024-03-05  8.653409  8.796232  8.619804  8.762627  2.163123e+08  1.889144e+09
-                  2024-03-06  8.737423  8.779430  8.678613  8.678613  1.601692e+08  1.396940e+09
+    000001.XSHE   2024-03-01  10.59  10.60  10.43  10.49  182810290.0  1.917689e+09     11.65        9.53
+                  2024-03-04  10.45  10.50  10.32  10.33  165592954.0  1.719563e+09     11.54        9.44
+                  2024-03-05  10.30  10.47  10.26  10.43  181731907.0  1.889144e+09     11.36        9.30
+                  2024-03-06  10.40  10.45  10.33  10.33  134564016.0  1.396940e+09     11.47        9.39
 
 The result is indexed by ``(order_book_id, datetime)``.
 
@@ -67,32 +67,38 @@ Three settings
         - When to use it
     *   - ``"pre"``
         - Forward-adjusted (**default**)
-        - Returns, continuous price series, factor research. The recent price is
-          the basis; history is rescaled.
+        - Returns, continuous price series, factor research. The price on the
+          last day of the query (``end_date``) is the basis; earlier prices are rescaled.
     *   - ``"none"``
         - Unadjusted
         - The price as it **actually traded**: reconstructing the tape, checking
           price limits, computing period-accurate costs.
     *   - ``"post"``
         - Back-adjusted
-        - The earliest price is the basis, compounding forward. Useful for
+        - The earliest price is the basis, compounding forward; prices do not depend on
+          ``end_date``. Useful for
           long-horizon equity curves.
 
 How big is the difference
 -------------------------
 
-Same stock, same day, two settings:
+Same stock, same day; only ``end_date`` differs:
 
 .. code-block:: python
 
-    >>> get_price(["000001.XSHE"], "2024-03-01", "2024-03-06")["close"]              # default, pre
-    8.813035
-    >>> get_price(["000001.XSHE"], "2024-03-01", "2024-03-06",
-    ...           adjust_type="none")["close"]                                        # unadjusted
+    >>> get_price("000001.XSHE", "2024-03-01", "2024-03-06")["close"].iloc[0]     # no ex-date in the range
+    10.49
+    >>> get_price("000001.XSHE", "2024-03-01", "2026-12-25")["close"].iloc[0]     # six ex-dates follow
+    8.623859
+    >>> get_price("000001.XSHE", "2024-03-01", "2026-12-25",
+    ...           adjust_type="none")["close"].iloc[0]                            # the traded price
     10.49
 
-16%. **No error, no warning** — so if you believed you were holding the traded
-price, every number downstream of this point is wrong.
+.. important::
+
+    **Do not join or compare forward-adjusted prices from queries with different
+    ``end_date`` values**: their basis dates differ. To join them, pass the same
+    ``adjust_orig`` (basis date) to every query, or use ``adjust_type="post"``.
 
 .. danger::
 
@@ -110,15 +116,15 @@ This is the part people miss. Forward adjustment scales prices **down**, so the
 share count for the same trade must scale **up** — otherwise ``price × volume``
 would no longer equal the money that actually changed hands.
 
-Verified on the data above:
+Verified over a range that crosses an ex-date:
 
 .. code-block:: python
 
-    >>> pre  = get_price(["000001.XSHE"], "2024-03-01", "2024-03-06")
-    >>> none = get_price(["000001.XSHE"], "2024-03-01", "2024-03-06", adjust_type="none")
+    >>> pre  = get_price(["000001.XSHE"], "2024-03-01", "2024-07-31")
+    >>> none = get_price(["000001.XSHE"], "2024-03-01", "2024-07-31", adjust_type="none")
 
     >>> (pre["close"] * pre["volume"] - none["close"] * none["volume"]).abs().max()
-    0.005468130111694336          # price x volume is conserved (floating-point noise)
+    4.76837158203125e-07          # price x volume is conserved (floating-point noise)
 
     >>> (pre["turnover"] == none["turnover"]).all()
     True                          # turnover is already money; it is not adjusted
@@ -128,27 +134,17 @@ Therefore:
 * for **traded value**, use ``turnover`` directly, not ``close * volume``;
 * when comparing ``volume`` **across dates**, remember it has been rescaled.
 
-Back-adjustment can be refused
-------------------------------
+Back-adjustment and early corporate actions
+-------------------------------------------
 
-Back-adjustment compounds factors from the earliest basis date. If some historical
-corporate action has **no factor**, a cumulative factor spanning it would be off by
-a constant — so the server refuses rather than returning a skewed number:
+Back-adjustment compounds factors from the earliest corporate action. A few stocks
+have early actions that cannot be priced (``000001.XSHE`` in 1991, for example);
+these are left out. The **level** of the back-adjusted price then does not measure
+growth since the first listing day, but **returns** after those events are unaffected.
 
-.. code-block:: python
-
-    >>> get_price(["000001.XSHE"], "2024-03-01", "2024-03-06", adjust_type="post")
-    RpcError: ... has 11 corporate action(s) with no factor in this release at
-    1991-05-02, 1991-08-17, 1992-03-23, ...; a cumulative factor spanning them
-    would be wrong by a constant. Ask from base_date=1999-10-18 onward, ...
-
-The message tells you **which date is safe to start from**. A name without this
-problem works normally:
-
-.. code-block:: python
-
-    >>> get_price(["600000.XSHG"], "2024-03-01", "2024-03-06", adjust_type="post")["close"]
-    110.531242
+:func:`~libfinance.get_ex_factor` is stricter for such stocks: a range containing
+these events raises; otherwise ``ex_cum_factor`` is ``NaN`` and the per-event
+``ex_factor`` is still given.
 
 Suspensions
 ===========
@@ -164,6 +160,23 @@ The default is ``False``, i.e. suspended days are kept. Keeping them is more
 convenient for panel alignment (every name shares one date axis); when computing
 turnover ratios, remember to exclude zero-volume days.
 
+Indexes
+=======
+
+Index prices come from the same function: pass the index code, alone or mixed with
+stocks. Indexes are not adjusted:
+
+.. code-block:: python
+
+    >>> get_price("000300.XSHG", "2024-03-01", "2024-03-05", fields=["close", "volume"])
+                                  close        volume
+    order_book_id datetime
+    000300.XSHG   2024-03-01  3537.8038  1.627096e+10
+                  2024-03-04  3540.8686  1.632446e+10
+                  2024-03-05  3565.5143  1.664224e+10
+
+For constituents and weights see :doc:`universe`.
+
 Known limits
 ============
 
@@ -175,24 +188,7 @@ Known limits
     .. code-block:: python
 
         >>> get_price(["000001.XSHE"], "2024-03-01", "2024-03-29", frequency="5d")
-        RpcError: frequency='5d' 不支持；上游目前只有日频 artifact，可选 ['1d']
-
-        >>> get_price(["000001.XSHE"], "2024-03-01", "2024-03-29", frequency="1m")
-        ValueError: frequency: 目前只支持日频 '1d'，收到 '1m'
-
-.. warning::
-
-    **Indices do not work through this function.** Passing an index code returns an
-    **empty table**, with no warning at all:
-
-    .. code-block:: python
-
-        >>> get_price(["000300.XSHG"], "2024-03-01", "2024-03-08").shape
-        (0, 0)
-
-    When you get an empty table, check first that you passed a stock code. For
-    index constituents and weights use :func:`~libfinance.get_index_weights`;
-    see :doc:`universe`.
+        ArgumentError: frequency='5d' is not published; only ['1d']
 
 .. note::
 

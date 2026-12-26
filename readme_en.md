@@ -5,7 +5,7 @@
   <img alt="libfinance" src="https://raw.githubusercontent.com/StateOfTheArt-quant/libfinance/main/docs/_shared/_static/img/libfinance_logo.svg" width="300">
 </picture>
 
-**A financial data interface for quantitative research and backtesting — one vocabulary for A-shares and US equities, one set of functions for Python and C++**
+**A financial data interface for quantitative investment research and live trading — one vocabulary for A-shares and US equities, one set of functions for Python and C++**
 
 [![PyPI](https://img.shields.io/pypi/v/libfinance?style=flat-square&logo=pypi&logoColor=white&label=PyPI)](https://pypi.org/project/libfinance/)
 [![docs en](https://img.shields.io/readthedocs/libfinance-en?style=flat-square&logo=readthedocs&logoColor=white&label=docs%20en)](https://libfinance.readthedocs.io/en/latest/)
@@ -24,7 +24,7 @@
 
 Conclusions in quantitative research rest on historical data, and historical data is distorted in three common ways: security codes are renamed, reused, and collide across markets; financial statements are revised after release, so a backtest that reads the latest version uses information nobody had at the time; and corporate actions such as dividends and splits break price comparability, so inconsistent adjustment distorts returns. Research and production also tend to run in different languages, Python and C++, and small differences between two interfaces make the same strategy produce different results once it is ported.
 
-`libfinance` is a financial data client for quantitative research and backtesting, covering Chinese A-shares and US equities, with implementations in Python and C++. It organizes prices, the security catalog, trading calendars, corporate actions, shares, financials, industry / index / theme constituents and daily factors around unified security identifiers, point-in-time data versions and event-by-event adjustment factors. Both markets and both languages follow one interface contract: queries are written the same way, and differences come only from the data.
+`libfinance` is a financial data client for quantitative investment research and live trading, covering Chinese A-shares and US equities, with implementations in Python and C++. It organizes prices, the security catalog, trading calendars, corporate actions, shares, financials, industry / index / theme constituents and daily factors around unified security identifiers, point-in-time data versions and event-by-event adjustment factors. Both markets and both languages follow one interface contract: queries are written the same way, and differences come only from the data.
 
 The data design rests on four conventions:
 
@@ -52,7 +52,7 @@ pip install -e .
 
 ## Quick start
 
-Once the service is configured ([installation and connection](https://libfinance.readthedocs.io/en/latest/getting_started/installation.html)), you can query. The outputs below are real runs; the data keeps updating, so row counts and values may differ.
+Query right after installing: no sign-up or configuration, with 250 MB of free traffic per IP per day. The outputs below are real runs; the data keeps updating, so row counts and values may differ.
 
 **Security catalog** — both markets in one table, with the same columns:
 
@@ -191,7 +191,7 @@ How far back the history goes and how current it is depend on the service you co
 | --- | --- |
 | [📗 English documentation](https://libfinance.readthedocs.io/en/latest/) | Concepts, data notes, how-to guides, and the API reference |
 | [📘 中文文档](https://libfinance.readthedocs.io/zh-cn/latest/) | The same documentation tree in Chinese |
-| [💻 Example scripts](https://github.com/StateOfTheArt-quant/libfinance/tree/main/example) | Runnable examples by data family, Python and C++ side by side, to read alongside the reference |
+| [💻 Example scripts](https://github.com/StateOfTheArt-quant/libfinance/tree/main/example) | Runnable examples by data family, with Python, C++ and TypeScript versions, to read alongside the reference |
 | [🧩 How-to guides](https://libfinance.readthedocs.io/en/latest/howto/index.html) | End-to-end recipes: price panels, PIT backtests, live subscriptions |
 | [🩺 Troubleshooting](https://libfinance.readthedocs.io/en/latest/howto/troubleshooting.html) | Organized by **symptom**: start from the line that matches what you see |
 
@@ -200,3 +200,7 @@ The API reference groups functions into contracts and calendars, market data, fu
 ## Community
 
 Questions and requests are welcome in [Issues](https://github.com/StateOfTheArt-quant/libfinance/issues).
+
+## License
+
+[MIT](https://github.com/StateOfTheArt-quant/libfinance/blob/main/LICENSE)

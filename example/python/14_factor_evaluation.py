@@ -1,4 +1,4 @@
-"""Turn20：批量取数，逐日评价 1、3、5、10、20 日未来收益。"""
+"""Turn20：批量取数，逐日评价 1、3、5、10、20 日未来收益。另需 scipy（计算 Rank IC）：pip install scipy"""
 import pandas as pd
 import libfinance as lf
 

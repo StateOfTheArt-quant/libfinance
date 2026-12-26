@@ -27,12 +27,6 @@ receive live quotes over WebSocket.
         - ``wss://libfinance.tech:9443/``
         - live quotes (get a ticket over HTTP first)
 
-..  note::
-
-    The service currently uses a **self-signed certificate**: clients must trust the ``selfsigned-ca.pem`` the
-    operator provides (see `Self-signed certificate`_). Browser pages cannot use ``fetch`` / ``WebSocket``
-    against it; the operator switches to a publicly trusted certificate before web pages use the API.
-
 
 Requests
 ========================================
@@ -185,18 +179,7 @@ or the ``ws`` package). One typed method per server function, generated from ``c
 
 As in Python there is no client to create: the default one is made on the first call and connects to
 ``https://libfinance.tech:8443``; ``QuoteStream`` connects to ``wss://libfinance.tech:9443/`` and takes its tickets
-from the default client. To use another server:
-
-..  code-block:: typescript
-
-    // Node / Deno / Bun: environment variables, no code change (read on the first call)
-    //   LIBFINANCE_HTTP_URL=http://127.0.0.1:8081  LIBFINANCE_WS_URL=ws://127.0.0.1:9001/  node app.js
-    // Browsers have no environment; set it in code:
-    import { init_client } from "@stateoftheart-quant/libfinance";
-    init_client({ baseUrl: "http://127.0.0.1:8081" });          // later calls use it; also takes fetch, headers, timeoutMs
-
-To talk to several servers at once, make clients yourself: ``new LibfinanceClient({ baseUrl })``, whose methods match
-the functions above.
+from the default client.
 
 The JSON tables the functions return have the Python and C++ clients' shape: columns renamed by the contract's
 ``present`` rules (``get_price``'s ``session_date`` → ``datetime``), Python's index columns first, and
@@ -204,15 +187,3 @@ The JSON tables the functions return have the Python and C++ clients' shape: col
 and the bytes of ``{format: "arrow"}`` are the server's table. JavaScript numbers are doubles: integers beyond
 2\ :sup:`53` (live quotes' nanosecond ``data_time``) are rounded to about 256 ns. Every example on the reference
 pages has a TypeScript version with its real output.
-
-
-Self-signed certificate
-========================================
-
-Trust the operator's ``selfsigned-ca.pem`` (hostnames are still verified; do not turn verification off):
-
-..  code-block:: bash
-
-    curl --cacert selfsigned-ca.pem https://libfinance.tech:8443/healthz
-    NODE_EXTRA_CA_CERTS=selfsigned-ca.pem node app.js     # Node: fetch and WebSocket
-    SSL_CERT_FILE=selfsigned-ca.pem python app.py         # Python ssl / urllib; requests: verify="selfsigned-ca.pem"

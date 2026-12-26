@@ -34,7 +34,7 @@ The correct form
     from libfinance import get_price, get_price_coverage, get_n_trading_dates_until
 
     # 1. Ask how recent the price data is (exchanges may differ; be conservative)
-    end = min(v["end"] for v in get_price_coverage().values())
+    end = min(v["end"] for v in get_price_coverage()["stock"].values())
 
     # 2. Count back 10 sessions from there
     sessions = get_n_trading_dates_until(end, 10)
@@ -49,9 +49,9 @@ A real run:
 .. code-block:: text
 
     >>> end
-    '2026-09-18'
+    '2026-12-25'
     >>> sessions[0].date(), sessions[-1].date(), len(sessions)
-    (datetime.date(2026, 9, 7), datetime.date(2026, 9, 18), 10)
+    (datetime.date(2026, 12, 14), datetime.date(2026, 12, 25), 10)
     >>> df.shape
     (20, 8)
 
@@ -64,7 +64,7 @@ What each step does
 
     *   - Step
         - Why it is needed
-    *   - ``get_price_coverage()``
+    *   - ``get_price_coverage()["stock"]``
         - Asks for the real upper bound. Its ``end`` already accounts for the
           adjustment cutoff, so it is safe to use directly as ``end_date``
     *   - ``min(...)``

@@ -83,7 +83,7 @@ depends on the object being queried:
    * - ``all_instruments`` / ``instruments``
      - Security state and code mappings valid at that business date
      - No separate date argument
-   * - ``get_pit_financials_ex`` / ``get_factor``
+   * - ``get_pit_financials_ex``
      - Disclosure versions available by the cutoff
      - start_quarter / end_quarter select reporting periods
    * - ``get_price``
@@ -114,27 +114,27 @@ universe should not be truncated with ``head(3)``:
    import libfinance as lf
 
    as_of = "2024-06-28"
-   universe = lf.all_instruments(type="CS", market="cn", as_of=as_of)
-   print(universe[["order_book_id", "symbol", "listed_date"]].head(3))
+   universe = lf.all_instruments(type="stock", market="cn", as_of=as_of)
+   print(universe[["order_book_id", "name", "exchange"]].head(3))
 
    ids = universe["order_book_id"].head(3).tolist()
    for item in lf.instruments(ids, as_of=as_of):
-       print(item.order_book_id, item.symbol, item.type)
+       print(item.order_book_id, item.name, item.listed_date)
 
    if ids:
        financials = lf.get_pit_financials_ex(
-           ids, ["net_profit"], "2023q4", "2023q4",
+           ids, ["net_income"], "2023q4", "2023q4",
            as_of=as_of, statements="latest",
        )
        print(financials)
-       print(lf.get_factor(
-           ids, ["net_profit_ttm"], "2024q1", "2024q1", as_of=as_of,
+       print(lf.get_financial_metrics(
+           ids, ["roe_lf"], as_of, as_of,
        ))
 
 Inspect identities in the security output and ``info_date`` in financials.
 Missing financials may mean no report was available yet; do not backfill with
-today's values or assume zero. ``get_factor`` retrieves financial derived
-factors, distinct from the exfactor price adjustments in the next chapter.
+today's values or assume zero. ``get_financial_metrics`` has no ``as_of``: it
+returns one value per trading day, from the reports visible after that day's close.
 
 To compare disclosure versions, hold the security, field and reporting period
 fixed and change only the observation time:
@@ -144,7 +144,7 @@ fixed and change only the observation time:
    for cutoff in ("2024-03-31", "2024-06-30", None):
        print("as_of =", cutoff)
        print(lf.get_pit_financials_ex(
-           "600000.XSHG", ["net_profit"], "2023q4", "2023q4",
+           "600000.XSHG", ["net_income"], "2023q4", "2023q4",
            as_of=cutoff, statements="all",
        ))
 

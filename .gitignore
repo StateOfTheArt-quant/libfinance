@@ -230,4 +230,6 @@ Testing/
 
 # TypeScript SDK
 ts/node_modules/
+example/ts/node_modules/
+example/ts/package-lock.json
 ts/dist/

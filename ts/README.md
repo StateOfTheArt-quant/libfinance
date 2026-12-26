@@ -79,7 +79,7 @@ stream.start();
 npm install
 npm test                      # 生成 src/functions.ts、编译、单元测试
 npm run check-gen             # functions.ts 是否与 ../contract/openapi.json 一致
-NODE_EXTRA_CA_CERTS=selfsigned-ca.pem node examples/smoke.mjs https://libfinance.tech:8443 wss://libfinance.tech:9443/
+node examples/smoke.mjs         # 对线上服务跑一遍数据函数与实时行情
 ```
 
 `src/functions.ts`（`LibfinanceClient` 的方法）和 `src/api.ts`（默认客户端上的同名函数）由 `scripts/gen.mjs` 从 `../contract/openapi.json` 生成（后者由 `contract/openapi.py` 从

@@ -1,10 +1,10 @@
 name: HTTP API (OpenAPI + TS SDK)
 on:
   pull_request:
-    paths: ["contract/**", "ts/**", "docs/examples/ts/**", "docs/_shared/update_examples.py", "VERSION", ".github/workflows/http-sdk.yml"]
+    paths: ["contract/**", "ts/**", "docs/examples/ts/**", "example/ts/**", "docs/_shared/update_examples.py", "VERSION", ".github/workflows/http-sdk.yml"]
   push:
     branches: [main]
-    paths: ["contract/**", "ts/**", "docs/examples/ts/**", "docs/_shared/update_examples.py", "VERSION", ".github/workflows/http-sdk.yml"]
+    paths: ["contract/**", "ts/**", "docs/examples/ts/**", "example/ts/**", "docs/_shared/update_examples.py", "VERSION", ".github/workflows/http-sdk.yml"]
 
 jobs:
   check:
@@ -37,3 +37,9 @@ jobs:
           npm run check-version
       - name: the docs' TypeScript examples type-check against the SDK
         run: python docs/_shared/update_examples.py --typecheck-ts
+      - name: the example/ TypeScript programs type-check against the SDK
+        working-directory: example/ts
+        run: |
+          npm install --no-package-lock
+          npm install --no-package-lock --no-save ../../ts
+          npm run typecheck

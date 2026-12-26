@@ -116,14 +116,13 @@ version in code when results must be reproducible.
 Coverage
 ========
 
-The factor data has a cutoff per market (``markets.CN.cutoff``), which may be earlier than the price
-data's. A range beyond the coverage is refused rather than answered with a shorter table:
+Factor data may end earlier than price data. A range beyond the coverage is refused rather than answered with a shorter table:
 
 .. code-block:: python
 
-    >>> get_factor_exposure("600000.XSHG", "system/alpha158/KMID", "2026-09-16", "2026-09-23")
-    RpcError(code=2001): system/alpha158/KMID covers 2000-01-04 to 2026-09-10 in the CN store,
-    not 2026-09-16 to 2026-09-23
+    >>> get_factor_exposure("600000.XSHG", "system/alpha158/KMID", "2026-12-21", "2026-12-31")
+    RpcError(code=2001): system/alpha158/KMID covers 2000-01-04 to 2026-12-25 in the CN store,
+    not 2026-12-21 to 2026-12-31
 
 The range in the message is that factor's current coverage.
 

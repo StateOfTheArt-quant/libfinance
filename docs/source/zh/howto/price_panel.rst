@@ -32,7 +32,7 @@
     from libfinance import get_price, get_price_coverage, get_n_trading_dates_until
 
     # 1. 先问行情更新到哪一天（不同交易所可能不同，取最保守的）
-    end = min(v["end"] for v in get_price_coverage().values())
+    end = min(v["end"] for v in get_price_coverage()["stock"].values())
 
     # 2. 从那天往前数 10 个交易日
     sessions = get_n_trading_dates_until(end, 10)
@@ -47,9 +47,9 @@
 ..  code-block:: text
 
     >>> end
-    '2026-09-18'
+    '2026-12-25'
     >>> sessions[0].date(), sessions[-1].date(), len(sessions)
-    (datetime.date(2026, 9, 7), datetime.date(2026, 9, 18), 10)
+    (datetime.date(2026, 12, 14), datetime.date(2026, 12, 25), 10)
     >>> df.shape
     (20, 8)
 
@@ -62,7 +62,7 @@
 
     *   - 步骤
         - 为什么需要
-    *   - ``get_price_coverage()``
+    *   - ``get_price_coverage()["stock"]``
         - 问出行情的真实上界。它返回的 ``end`` 已经把复权因子的 cutoff 考虑进去了，
           直接拿来当 ``end_date`` 是安全的
     *   - ``min(...)``

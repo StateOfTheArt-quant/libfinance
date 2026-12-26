@@ -32,20 +32,17 @@ The suffix is not optional. The same digits can exist on both exchanges —
 ``000001.XSHG`` is the SSE Composite Index, ``000001.XSHE`` is Ping An Bank. Only
 the suffix separates them.
 
-.. warning::
+A code without a suffix raises. For a well-formed code that does not exist,
+:func:`~libfinance.instruments` returns ``None``:
 
-    Given an incomplete code, :func:`~libfinance.instruments` returns ``None``
-    **without raising**:
+.. code-block:: python
 
-    .. code-block:: python
+    >>> instruments("600000")
+    RpcError: RpcError(code=2001): '600000' is not <code>.<namespace>
+    >>> instruments("999999.XSHG")
+    None
 
-        >>> instruments("600000")      # no suffix
-        None
-
-    So when you get ``None``, check the spelling before concluding the security
-    does not exist.
-
-``order_book_id`` is the code, ``symbol`` is the name
+``order_book_id`` is the code, ``name`` is the name
 =====================================================
 
 These two are easy to swap. One example fixes it:
@@ -56,7 +53,7 @@ These two are easy to swap. One example fixes it:
     >>> ins = instruments("600000.XSHG")
     >>> ins.order_book_id
     '600000.XSHG'
-    >>> ins.symbol
+    >>> ins.name
     '浦发银行'
 
 A single code returns one
@@ -64,11 +61,10 @@ A single code returns one
 
 .. code-block:: python
 
-    >>> instruments(["000001.XSHE", "000300.XSHG"])
-    [Instrument(order_book_id='000001.XSHE', symbol='平安银行', type='CS',
-                market='cn', listed_date='1991-04-03T00:00:00.000'),
-     Instrument(order_book_id='000300.XSHG', symbol='沪深300', type='INDX',
-                market='cn')]
+    >>> for ins in instruments(["000001.XSHE", "000300.XSHG"]):
+    ...     print(ins.order_book_id, ins.name, ins.type, ins.market)
+    000001.XSHE 平安银行 stock CN
+    000300.XSHG 沪深300 index CN
 
 Codes that cannot be resolved are **skipped** rather than returned as
 placeholders, so the list may be shorter than what you passed in. If you need a
@@ -82,37 +78,37 @@ The full universe
 .. code-block:: python
 
     >>> from libfinance import all_instruments
-    >>> df = all_instruments(type="CS")
+    >>> df = all_instruments(type="stock")
     >>> df.shape
-    (10616, 6)
+    (10924, 6)
     >>> df.head(3)
-      order_book_id symbol type market              listed_date  de_listed_date
-    0   000001.XSHE   平安银行   CS     cn  1991-04-03T00:00:00.000             NaN
-    1   000002.XSHE  万  科Ａ   CS     cn  1991-01-29T00:00:00.000             NaN
-    2   000006.XSHE   深振业Ａ   CS     cn  1992-04-27T00:00:00.000             NaN
+      order_book_id   type market  name exchange source
+    0   688669.XSHG  stock     CN  聚石化学     XSHG   XSHG
+    1   603052.XSHG  stock     CN  可川科技     XSHG   XSHG
+    2   600298.XSHG  stock     CN  安琪酵母     XSHG   XSHG
 
 Values for ``type``:
 
 .. list-table::
     :header-rows: 1
-    :widths: 24 24 52
+    :widths: 30 70
 
     *   - ``type``
-        - Alias
         - Meaning
-    *   - ``CS``
-        - ``STOCK``
+    *   - ``stock``
         - Common stock
-    *   - ``INDX``
-        - ``INDEX``
+    *   - ``index``
         - Index
+    *   - ``industry``
+        - Industry
+    *   - ``theme``
+        - Theme
 
 For US equities pass ``market="us"``:
 
 .. code-block:: python
 
-    >>> us = all_instruments(market="us")
-    >>> us[us["type"] == "CS"].head()
+    >>> all_instruments(type="stock", market="us").head()
 
 .. note::
 
@@ -139,10 +135,9 @@ Take Haitong Securities (``600837.XSHG``, delisted 2025-03-04):
     >>> instruments("600837.XSHG")            # as of today
     None
 
-    >>> instruments("600837.XSHG", as_of="2022-09-20")   # as of 2022
-    Instrument(order_book_id='600837.XSHG', symbol='海通证券', type='CS', market='cn',
-               listed_date='1994-02-24T00:00:00.000',
-               de_listed_date='2025-03-04T00:00:00.000')
+    >>> ins = instruments("600837.XSHG", as_of="2022-09-20")   # as of 2022
+    >>> ins.name, ins.listed_date
+    ('海通证券', '1994-02-24')
 
 **What to do**: :func:`~libfinance.get_price` resolves codes against the
 ``end_date`` you pass rather than today, so historical queries on delisted names
