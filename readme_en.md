@@ -191,7 +191,7 @@ How far back the history goes and how current it is depend on the service you co
 | --- | --- |
 | [📗 English documentation](https://libfinance.readthedocs.io/en/latest/) | Concepts, data notes, how-to guides, and the API reference |
 | [📘 中文文档](https://libfinance.readthedocs.io/zh-cn/latest/) | The same documentation tree in Chinese |
-| [💻 Example scripts](https://github.com/StateOfTheArt-quant/libfinance/tree/main/example) | Runnable examples by data family, Python and C++ side by side, to read alongside the reference |
+| [💻 Example scripts](https://github.com/StateOfTheArt-quant/libfinance/tree/main/example) | Runnable examples by data family, with Python, C++ and TypeScript versions, to read alongside the reference |
 | [🧩 How-to guides](https://libfinance.readthedocs.io/en/latest/howto/index.html) | End-to-end recipes: price panels, PIT backtests, live subscriptions |
 | [🩺 Troubleshooting](https://libfinance.readthedocs.io/en/latest/howto/troubleshooting.html) | Organized by **symptom**: start from the line that matches what you see |
 
