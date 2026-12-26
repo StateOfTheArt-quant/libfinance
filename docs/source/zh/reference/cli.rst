@@ -4,8 +4,14 @@
 
 ``libfinance`` 命令让 AI Agent 和脚本不写代码就能查询数据：搜证券代码、查函数、取数都是一条命令，结果是 JSON 或文件。
 
-安装，以及在 Claude Code 等 Agent 中的配置，见
-`cli/README.md <https://github.com/StateOfTheArt-quant/libfinance/blob/main/cli/README.md>`_\ 。需要 Node 18.3 以上。
+需要 Node 18.3 以上：
+
+..  code-block:: bash
+
+    $ npm install -g @stateoftheart-quant/libfinance-cli
+
+在 Claude Code 等 Agent 中的配置见
+`cli/README.md <https://github.com/StateOfTheArt-quant/libfinance/blob/main/cli/README.md>`_\ 。
 
 命令
 ====

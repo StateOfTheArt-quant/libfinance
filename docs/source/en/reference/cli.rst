@@ -5,13 +5,11 @@ Command line
 The ``libfinance`` command lets AI agents and scripts query data without writing code: finding a security's code, looking
 up a function and fetching data are one command each, and the result is JSON or a file. Its messages are in Chinese.
 
-It needs Node 18.3 or later. To install it from the repository:
+It needs Node 18.3 or later:
 
 ..  code-block:: bash
 
-    $ git clone https://github.com/StateOfTheArt-quant/libfinance
-    $ cd libfinance/cli && npm ci && npm pack
-    $ npm install -g ./stateoftheart-quant-libfinance-cli-*.tgz
+    $ npm install -g @stateoftheart-quant/libfinance-cli
 
 For Claude Code, allow ``Bash(libfinance *)`` in the project's ``.claude/settings.json`` (this also allows writing files
 with ``--out`` and overwriting them with ``--force``), then add the instructions with ``libfinance guide >> CLAUDE.md``.

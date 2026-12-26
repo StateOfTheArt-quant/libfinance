@@ -8,13 +8,18 @@
 
 name: Publish TypeScript Package
 
+# Run by hand on main (workflow_dispatch), it publishes only the command line tool, at the version in cli/package.json:
+#   gh workflow run npm-publish.yml --ref main
+
 on:
   release:
     types: [published]
+  workflow_dispatch:
 
 jobs:
   publish-to-npm:
     name: Build, test and publish to npm
+    if: github.event_name == 'release'
     runs-on: ubuntu-latest
     environment:
       name: npm
@@ -48,15 +53,42 @@ jobs:
       run: npm publish
       env:
         NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-    - name: Build and test the CLI
-      working-directory: cli
+
+  publish-cli-to-npm:
+    name: Build, test and publish the CLI to npm
+    if: github.event_name == 'release' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/@stateoftheart-quant/libfinance-cli
+    permissions:
+      contents: read
+      id-token: write  # trusted publishing and provenance
+    defaults:
+      run:
+        working-directory: cli
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - uses: actions/setup-node@v4
+      with:
+        node-version: "22"
+        registry-url: https://registry.npmjs.org
+    - name: Trusted publishing needs npm >= 11.5.1
+      run: npm install -g npm@latest
+    - name: The tag is the repository version, and so is package.json's
       run: |
+        if [ "${GITHUB_EVENT_NAME}" = release ]; then
+          test "${GITHUB_REF_NAME}" = "v$(cat ../VERSION)" || { echo "::error::tag ${GITHUB_REF_NAME} is not v$(cat ../VERSION) (VERSION)"; exit 1; }
+        fi
         npm run check-version
+    - name: Build and test
+      run: |
         npm ci
         npm test
         npm run check-gen
-    - name: Publish the CLI
-      working-directory: cli
+    - name: Publish
       run: npm publish
       env:
         NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
