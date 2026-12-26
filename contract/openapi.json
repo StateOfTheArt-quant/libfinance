@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "libfinance HTTP API",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "libfinance 数据服务的 HTTP 接口：POST /v1/<函数名>，请求体是参数的 JSON 对象。与 TCP 二进制协议共用同一组函数、同一套额度与封禁。不登录，额度按调用方 IP 计。由 contract/openapi.py 从 contract.json 生成，勿手改。说明见 docs/http-api.md。"
  },
  "servers": [
@@ -14,7 +14,7 @@
   "/v1/ping": {
    "post": {
     "operationId": "ping",
-    "summary": "{version, data_version, ...}; data_version keys the clients' versioned caches",
+    "summary": "检查服务是否可用，返回服务版本、数据版本 data_version 和调用方；不计额度。",
     "tags": [
      "service"
     ],
@@ -152,7 +152,7 @@
   "/v1/describe_capabilities": {
    "post": {
     "operationId": "describe_capabilities",
-    "summary": "per function: name, api, limits (e.g. clamp_date_window) for the caller's level",
+    "summary": "列出服务端每个能力的参数、说明，以及当前档位的限制。",
     "tags": [
      "service"
     ],
@@ -302,7 +302,12 @@
         "type": "object",
         "properties": {
          "market": {
-          "type": "string"
+          "type": "string",
+          "enum": [
+           "cn",
+           "us"
+          ],
+          "description": "市场：cn 为 A 股，us 为美股"
          }
         },
         "additionalProperties": false,
@@ -442,7 +447,7 @@
   "/v1/get_calendar_coverage": {
    "post": {
     "operationId": "get_calendar_coverage",
-    "summary": "获取日历的**权威区间**：本 release 确认过的第一个与最后一个自然日。",
+    "summary": "获取交易日历确认的起止日期。日历包含未来，不代表行情也更新到那天。",
     "tags": [
      "calendar"
     ],
@@ -454,7 +459,12 @@
         "type": "object",
         "properties": {
          "market": {
-          "type": "string"
+          "type": "string",
+          "enum": [
+           "cn",
+           "us"
+          ],
+          "description": "市场：cn 为 A 股，us 为美股"
          }
         },
         "additionalProperties": false,
@@ -588,7 +598,7 @@
   "/v1/get_all_trading_dates": {
    "post": {
     "operationId": "get_all_trading_dates",
-    "summary": "every session of the market's calendar",
+    "summary": "获取一个市场日历中的全部交易日。",
     "tags": [
      "service"
     ],
@@ -601,6 +611,11 @@
         "properties": {
          "market": {
           "type": "string",
+          "enum": [
+           "cn",
+           "us"
+          ],
+          "description": "市场：cn 为 A 股，us 为美股",
           "default": "cn"
          }
         },
@@ -737,7 +752,7 @@
   "/v1/get_trading_dates": {
    "post": {
     "operationId": "get_trading_dates",
-    "summary": "sessions within [start_date, end_date]; CalendarCoverageError outside the confirmed range",
+    "summary": "获取区间内的全部交易日（含两端）。",
     "tags": [
      "service"
     ],
@@ -750,14 +765,21 @@
         "properties": {
          "start_date": {
           "type": "string",
-          "format": "date"
+          "format": "date",
+          "description": "开始日期（ISO 日期，含当日），须在日历覆盖范围内"
          },
          "end_date": {
           "type": "string",
-          "format": "date"
+          "format": "date",
+          "description": "结束日期（ISO 日期，含当日），须在日历覆盖范围内"
          },
          "market": {
           "type": "string",
+          "enum": [
+           "cn",
+           "us"
+          ],
+          "description": "市场：cn 为 A 股，us 为美股",
           "default": "cn"
          }
         },
@@ -898,7 +920,7 @@
   "/v1/get_previous_trading_date": {
    "post": {
     "operationId": "get_previous_trading_date",
-    "summary": "the n-th session strictly before date, as an ISO day",
+    "summary": "获取指定日期之前（不含当日）的第 n 个交易日。",
     "tags": [
      "service"
     ],
@@ -911,14 +933,21 @@
         "properties": {
          "date": {
           "type": "string",
-          "format": "date"
+          "format": "date",
+          "description": "基准日期（ISO 日期），结果严格早于这一天"
          },
          "n": {
           "type": "integer",
+          "description": "往前数第几个交易日，1 为最近一个",
           "default": 1
          },
          "market": {
           "type": "string",
+          "enum": [
+           "cn",
+           "us"
+          ],
+          "description": "市场：cn 为 A 股，us 为美股",
           "default": "cn"
          }
         },
@@ -1052,7 +1081,7 @@
   "/v1/get_next_trading_date": {
    "post": {
     "operationId": "get_next_trading_date",
-    "summary": "the n-th session strictly after date, as an ISO day",
+    "summary": "获取指定日期之后（不含当日）的第 n 个交易日。",
     "tags": [
      "service"
     ],
@@ -1065,14 +1094,21 @@
         "properties": {
          "date": {
           "type": "string",
-          "format": "date"
+          "format": "date",
+          "description": "基准日期（ISO 日期），结果严格晚于这一天"
          },
          "n": {
           "type": "integer",
+          "description": "往后数第几个交易日，1 为最近一个",
           "default": 1
          },
          "market": {
           "type": "string",
+          "enum": [
+           "cn",
+           "us"
+          ],
+          "description": "市场：cn 为 A 股，us 为美股",
           "default": "cn"
          }
         },
@@ -1206,7 +1242,7 @@
   "/v1/is_trading_date": {
    "post": {
     "operationId": "is_trading_date",
-    "summary": "true on a session",
+    "summary": "判断指定日期是否为交易日。",
     "tags": [
      "service"
     ],
@@ -1219,10 +1255,16 @@
         "properties": {
          "date": {
           "type": "string",
-          "format": "date"
+          "format": "date",
+          "description": "要判断的日期（ISO 日期）"
          },
          "market": {
           "type": "string",
+          "enum": [
+           "cn",
+           "us"
+          ],
+          "description": "市场：cn 为 A 股，us 为美股",
           "default": "cn"
          }
         },
@@ -1356,7 +1398,7 @@
   "/v1/get_n_trading_dates_until": {
    "post": {
     "operationId": "get_n_trading_dates_until",
-    "summary": "the last n sessions up to date (fewer at the start of history)",
+    "summary": "获取截至指定日期（含）的最后 n 个交易日。",
     "tags": [
      "service"
     ],
@@ -1369,13 +1411,20 @@
         "properties": {
          "date": {
           "type": "string",
-          "format": "date"
+          "format": "date",
+          "description": "截止日期（ISO 日期）；它本身是交易日时计入结果"
          },
          "n": {
-          "type": "integer"
+          "type": "integer",
+          "description": "要取的交易日个数；历史不够时返回得少一些"
          },
          "market": {
           "type": "string",
+          "enum": [
+           "cn",
+           "us"
+          ],
+          "description": "市场：cn 为 A 股，us 为美股",
           "default": "cn"
          }
         },
@@ -1516,7 +1565,7 @@
   "/v1/count_trading_dates": {
    "post": {
     "operationId": "count_trading_dates",
-    "summary": "sessions within [start_date, end_date]",
+    "summary": "统计区间内（含两端）的交易日数量。",
     "tags": [
      "service"
     ],
@@ -1529,14 +1578,21 @@
         "properties": {
          "start_date": {
           "type": "string",
-          "format": "date"
+          "format": "date",
+          "description": "开始日期（ISO 日期，含当日），须在日历覆盖范围内"
          },
          "end_date": {
           "type": "string",
-          "format": "date"
+          "format": "date",
+          "description": "结束日期（ISO 日期，含当日），须在日历覆盖范围内"
          },
          "market": {
           "type": "string",
+          "enum": [
+           "cn",
+           "us"
+          ],
+          "description": "市场：cn 为 A 股，us 为美股",
           "default": "cn"
          }
         },
@@ -1687,12 +1743,24 @@
            {
             "anyOf": [
              {
-              "type": "string"
+              "type": "string",
+              "enum": [
+               "stock",
+               "index",
+               "industry",
+               "theme"
+              ]
              },
              {
               "type": "array",
               "items": {
-               "type": "string"
+               "type": "string",
+               "enum": [
+                "stock",
+                "index",
+                "industry",
+                "theme"
+               ]
               }
              }
             ]
@@ -1700,17 +1768,23 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "证券类型，单个或列表：stock 股票、index 指数、industry 行业、theme 主题；省略则返回全部类型"
          },
          "market": {
           "anyOf": [
            {
-            "type": "string"
+            "type": "string",
+            "enum": [
+             "cn",
+             "us"
+            ]
            },
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "市场：cn 为 A 股，us 为美股；省略则返回全部市场"
          },
          "source": {
           "anyOf": [
@@ -1730,7 +1804,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "给代码编号的机构，单个或列表，如 XSHG（交易所）、CSI（指数发布机构）、SW（行业分类体系）；省略则返回全部"
          },
          "as_of": {
           "anyOf": [
@@ -1741,7 +1816,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "观察时点（ISO 日期）：返回那一天的证券目录。省略则取各类型的当前状态；回测应显式传入"
          }
         },
         "additionalProperties": false
@@ -1881,7 +1957,7 @@
   "/v1/instruments": {
    "post": {
     "operationId": "instruments",
-    "summary": "按 order_book_id 解析证券，类型由代码本身决定；单个代码返回一个或 None，列表返回列表（找不到的丢弃）。",
+    "summary": "按代码查询证券的详细信息。传单个代码返回一个对象或 null；传列表返回列表，查不到的代码不出现在结果里。",
     "tags": [
      "instrument"
     ],
@@ -1903,7 +1979,8 @@
              "type": "string"
             }
            }
-          ]
+          ],
+          "description": "证券代码，单个字符串或列表。格式为 <代码>.<命名空间>，如 600000.XSHG（上交所）、000001.XSHE（深交所）、AAPL.US（美股）、000300.XSHG（指数）。股票、指数、行业、主题可以混在一起"
          },
          "as_of": {
           "anyOf": [
@@ -1914,10 +1991,12 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "观察时点（ISO 日期）：按那一天有效的代码解析。省略则取各类型的当前状态；回测应显式传入"
          },
          "last_known": {
           "type": "boolean",
+          "description": "为 true 时，as_of 当日已终止上市的股票或指数代码按它最后一次的证券解析",
           "default": false
          }
         },
@@ -2074,18 +2153,25 @@
              "type": "string"
             }
            }
-          ]
+          ],
+          "description": "证券代码，单个字符串或列表。格式为 <代码>.<命名空间>，如 600000.XSHG（上交所）、000001.XSHE（深交所）、AAPL.US（美股）、000300.XSHG（指数）。股票与指数可以混在一起，代码按 end_date 当日解析"
          },
          "start_date": {
           "type": "string",
-          "format": "date"
+          "format": "date",
+          "description": "开始日期（ISO 日期，含当日）"
          },
          "end_date": {
           "type": "string",
-          "format": "date"
+          "format": "date",
+          "description": "结束日期（ISO 日期，含当日），不能超出行情覆盖范围；用 get_price_coverage 查询最新日期"
          },
          "frequency": {
           "type": "string",
+          "enum": [
+           "1d"
+          ],
+          "description": "频率，目前只发布日频 1d",
           "default": "1d"
          },
          "fields": {
@@ -2093,12 +2179,32 @@
            {
             "anyOf": [
              {
-              "type": "string"
+              "type": "string",
+              "enum": [
+               "open",
+               "high",
+               "low",
+               "close",
+               "volume",
+               "turnover",
+               "limit_up",
+               "limit_down"
+              ]
              },
              {
               "type": "array",
               "items": {
-               "type": "string"
+               "type": "string",
+               "enum": [
+                "open",
+                "high",
+                "low",
+                "close",
+                "volume",
+                "turnover",
+                "limit_up",
+                "limit_down"
+               ]
               }
              }
             ]
@@ -2106,18 +2212,27 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "返回字段，单个或列表；省略则返回全部字段"
          },
          "skip_suspended": {
           "type": "boolean",
+          "description": "是否去掉无成交（成交量为 0）的日子；默认保留",
           "default": false
          },
          "include_now": {
           "type": "boolean",
+          "description": "对日频没有影响，仅为兼容常见签名而保留",
           "default": true
          },
          "adjust_type": {
           "type": "string",
+          "enum": [
+           "pre",
+           "post",
+           "none"
+          ],
+          "description": "股票的复权方式：pre 前复权，post 后复权，none 不复权（当天的实际成交价）。默认的前复权价不是当天成交价；指数不复权，原样返回",
           "default": "pre"
          },
          "adjust_orig": {
@@ -2129,7 +2244,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "前复权的基准日（ISO 日期）；省略则为 end_date，即价格换算到查询区间最后一天的口径"
          }
         },
         "additionalProperties": false,
@@ -2269,6 +2385,56 @@
     },
     "x-libfinance-returns": "dataframe",
     "x-libfinance-target": "daybar.get_price",
+    "x-libfinance-columns": [
+     {
+      "name": "order_book_id",
+      "description": "证券代码"
+     },
+     {
+      "name": "datetime",
+      "description": "交易日"
+     },
+     {
+      "name": "open",
+      "description": "开盘价，受 adjust_type 影响",
+      "unit": "A 股为元，指数为点"
+     },
+     {
+      "name": "high",
+      "description": "最高价，受 adjust_type 影响",
+      "unit": "A 股为元，指数为点"
+     },
+     {
+      "name": "low",
+      "description": "最低价，受 adjust_type 影响",
+      "unit": "A 股为元，指数为点"
+     },
+     {
+      "name": "close",
+      "description": "收盘价，受 adjust_type 影响",
+      "unit": "A 股为元，指数为点"
+     },
+     {
+      "name": "volume",
+      "description": "成交量，也受复权影响（与价格反向缩放）；实际成交量用 adjust_type=none",
+      "unit": "股"
+     },
+     {
+      "name": "turnover",
+      "description": "成交额，不受复权影响；美股为 null",
+      "unit": "元"
+     },
+     {
+      "name": "limit_up",
+      "description": "涨停价；美股为 null",
+      "unit": "元"
+     },
+     {
+      "name": "limit_down",
+      "description": "跌停价；美股为 null",
+      "unit": "元"
+     }
+    ],
     "x-libfinance-present": {
      "rename": {
       "session_date": "datetime"
@@ -2283,7 +2449,7 @@
   "/v1/get_price_coverage": {
    "post": {
     "operationId": "get_price_coverage",
-    "summary": "{type: {venue: {start, end, raw_end, adjust_cutoff?}}}: daybar coverage, stock end capped by the ex-factor cutoff",
+    "summary": "获取日线行情的覆盖区间，按证券类型和交易所给出。end 是默认前复权价能查到的最后一天。",
     "tags": [
      "service"
     ],
@@ -2296,6 +2462,11 @@
         "properties": {
          "market": {
           "type": "string",
+          "enum": [
+           "cn",
+           "us"
+          ],
+          "description": "市场：cn 为 A 股，us 为美股",
           "default": "cn"
          }
         },
@@ -2426,7 +2597,7 @@
   "/v1/daybar.coverage": {
    "post": {
     "operationId": "daybar_coverage",
-    "summary": "获取行情的覆盖区间：{type: {market: {场所: {coverage_start, coverage_end, ...}}}}；给出 type（stock / index）只取该类型。",
+    "summary": "获取行情数据集自身的覆盖区间，不考虑复权因子；一般用 get_price_coverage。",
     "tags": [
      "daybar"
     ],
@@ -2442,12 +2613,20 @@
            {
             "anyOf": [
              {
-              "type": "string"
+              "type": "string",
+              "enum": [
+               "stock",
+               "index"
+              ]
              },
              {
               "type": "array",
               "items": {
-               "type": "string"
+               "type": "string",
+               "enum": [
+                "stock",
+                "index"
+               ]
               }
              }
             ]
@@ -2455,7 +2634,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "证券类型：stock 股票、index 指数；省略则返回全部"
          }
         },
         "additionalProperties": false
@@ -2586,7 +2766,7 @@
   "/v1/exfactor.coverage": {
    "post": {
     "operationId": "exfactor_coverage",
-    "summary": "获取一个市场的 cutoff、口径与排除的事件族；省略 market 为 ``{market: 那一份}``。",
+    "summary": "获取复权因子的截止日、口径与排除的事件类型；省略 market 返回全部市场。",
     "tags": [
      "exfactor"
     ],
@@ -2598,7 +2778,12 @@
         "type": "object",
         "properties": {
          "market": {
-          "type": "string"
+          "type": "string",
+          "enum": [
+           "cn",
+           "us"
+          ],
+          "description": "市场：cn 为 A 股，us 为美股；省略则返回全部市场"
          }
         },
         "additionalProperties": false
@@ -2751,7 +2936,8 @@
              "type": "string"
             }
            }
-          ]
+          ],
+          "description": "证券代码，单个字符串或列表。格式为 <代码>.<命名空间>，如 600000.XSHG（上交所）、000001.XSHE（深交所）、AAPL.US（美股）、000300.XSHG（指数）"
          },
          "start_date": {
           "anyOf": [
@@ -2762,7 +2948,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "起始除权日（ISO 日期，含当日）；省略则从最早记录开始"
          },
          "end_date": {
           "anyOf": [
@@ -2773,7 +2960,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "结束除权日（ISO 日期，含当日）；省略则到数据截止日"
          }
         },
         "additionalProperties": false,
@@ -2938,7 +3126,8 @@
              "type": "string"
             }
            }
-          ]
+          ],
+          "description": "证券代码，单个字符串或列表。格式为 <代码>.<命名空间>，如 600000.XSHG（上交所）、000001.XSHE（深交所）、AAPL.US（美股）、000300.XSHG（指数）"
          },
          "start_date": {
           "anyOf": [
@@ -2949,7 +3138,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "起始除权除息日（ISO 日期，含当日）；省略则从首个事件开始"
          },
          "end_date": {
           "anyOf": [
@@ -2960,7 +3150,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "结束除权除息日（ISO 日期，含当日）；省略则到最后一个事件"
          },
          "fields": {
           "anyOf": [
@@ -2980,7 +3171,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "返回字段名，单个字符串或列表；省略则返回全部字段"
          },
          "as_of": {
           "anyOf": [
@@ -2991,7 +3183,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "观察时点（ISO 日期）：只用截至该日已知的信息。省略则取最新版本，可能包含当时还没有的信息；回测应显式传入"
          }
         },
         "additionalProperties": false,
@@ -3156,7 +3349,8 @@
              "type": "string"
             }
            }
-          ]
+          ],
+          "description": "证券代码，单个字符串或列表。格式为 <代码>.<命名空间>，如 600000.XSHG（上交所）、000001.XSHE（深交所）、AAPL.US（美股）、000300.XSHG（指数）"
          },
          "start_date": {
           "anyOf": [
@@ -3167,7 +3361,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "起始除权除息日（ISO 日期，含当日）；省略则从首个事件开始"
          },
          "end_date": {
           "anyOf": [
@@ -3178,7 +3373,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "结束除权除息日（ISO 日期，含当日）；省略则到最后一个事件"
          },
          "fields": {
           "anyOf": [
@@ -3198,7 +3394,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "返回字段名，单个字符串或列表；省略则返回全部字段"
          },
          "as_of": {
           "anyOf": [
@@ -3209,7 +3406,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "观察时点（ISO 日期）：只用截至该日已知的信息。省略则取最新版本，可能包含当时还没有的信息；回测应显式传入"
          }
         },
         "additionalProperties": false,
@@ -3374,7 +3572,8 @@
              "type": "string"
             }
            }
-          ]
+          ],
+          "description": "证券代码，单个字符串或列表。格式为 <代码>.<命名空间>，如 600000.XSHG（上交所）、000001.XSHE（深交所）、AAPL.US（美股）、000300.XSHG（指数）。配股数据只有 A 股"
          },
          "start_date": {
           "anyOf": [
@@ -3385,7 +3584,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "起始除权除息日（ISO 日期，含当日）；省略则从首个事件开始"
          },
          "end_date": {
           "anyOf": [
@@ -3396,7 +3596,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "结束除权除息日（ISO 日期，含当日）；省略则到最后一个事件"
          },
          "fields": {
           "anyOf": [
@@ -3416,7 +3617,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "返回字段名，单个字符串或列表；省略则返回全部字段"
          },
          "as_of": {
           "anyOf": [
@@ -3427,7 +3629,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "观察时点（ISO 日期）：只用截至该日已知的信息。省略则取最新版本，可能包含当时还没有的信息；回测应显式传入"
          }
         },
         "additionalProperties": false,
@@ -3592,7 +3795,8 @@
              "type": "string"
             }
            }
-          ]
+          ],
+          "description": "证券代码，单个字符串或列表。格式为 <代码>.<命名空间>，如 600000.XSHG（上交所）、000001.XSHE（深交所）、AAPL.US（美股）、000300.XSHG（指数）。分拆数据只有美股"
          },
          "start_date": {
           "anyOf": [
@@ -3603,7 +3807,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "起始除权除息日（ISO 日期，含当日）；省略则从首个事件开始"
          },
          "end_date": {
           "anyOf": [
@@ -3614,7 +3819,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "结束除权除息日（ISO 日期，含当日）；省略则到最后一个事件"
          },
          "fields": {
           "anyOf": [
@@ -3634,7 +3840,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "返回字段名，单个字符串或列表；省略则返回全部字段"
          },
          "as_of": {
           "anyOf": [
@@ -3645,7 +3852,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "观察时点（ISO 日期）：只用截至该日已知的信息。省略则取最新版本，可能包含当时还没有的信息；回测应显式传入"
          }
         },
         "additionalProperties": false,
@@ -3788,7 +3996,7 @@
   "/v1/get_pit_financials_ex": {
    "post": {
     "operationId": "get_pit_financials_ex",
-    "summary": "获取季度三大报表的 PIT 视图（RQData ``get_pit_financials_ex`` 的形状）。",
+    "summary": "获取季度财务报表（利润表、资产负债表、现金流量表），可按 as_of 还原当时已披露的版本。",
     "tags": [
      "financialstatement"
     ],
@@ -3810,7 +4018,8 @@
              "type": "string"
             }
            }
-          ]
+          ],
+          "description": "证券代码，单个字符串或列表。格式为 <代码>.<命名空间>，如 600000.XSHG（上交所）、000001.XSHE（深交所）、AAPL.US（美股）、000300.XSHG（指数）"
          },
          "fields": {
           "anyOf": [
@@ -3823,13 +4032,16 @@
              "type": "string"
             }
            }
-          ]
+          ],
+          "description": "财务字段名，单个或列表，如 total_operating_revenue（营业总收入）、net_income_parent（归母净利润）、net_income（净利润）、assets（总资产）。全部字段、含义与单位见 https://libfinance.readthedocs.io/zh-cn/latest/reference/financial_dictionary.html"
          },
          "start_quarter": {
-          "type": "string"
+          "type": "string",
+          "description": "起始报告期，格式为 <年>q<季>，如 2023q4 表示 2023 年年报"
          },
          "end_quarter": {
-          "type": "string"
+          "type": "string",
+          "description": "结束报告期，格式与 start_quarter 相同，含该期"
          },
          "as_of": {
           "anyOf": [
@@ -3840,10 +4052,16 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "观察时点（ISO 日期）：只用截至该日已披露的版本，当时还没披露的报告期没有数据。省略则取最新版本，可能包含后来的修订；回测应显式传入"
          },
          "statements": {
           "type": "string",
+          "enum": [
+           "latest",
+           "all"
+          ],
+          "description": "latest：每个报告期只返回 as_of 时点最新的一版；all：返回该报告期的全部披露版本，每版一行",
           "default": "latest"
          }
         },
@@ -3985,6 +4203,29 @@
     },
     "x-libfinance-returns": "dataframe",
     "x-libfinance-target": "financialstatement.get_pit_financials_ex",
+    "x-libfinance-columns": [
+     {
+      "name": "order_book_id",
+      "description": "证券代码"
+     },
+     {
+      "name": "quarter",
+      "description": "报告期，如 2023q4"
+     },
+     {
+      "name": "info_date",
+      "description": "这一版的披露日期，不晚于 as_of"
+     },
+     {
+      "name": "<请求的财务字段>",
+      "description": "每个请求的字段一列；含义与单位见 https://libfinance.readthedocs.io/zh-cn/latest/reference/financial_dictionary.html",
+      "unit": "金额为报告币种的元，每股指标为元/股，股数为股"
+     },
+     {
+      "name": "if_adjusted",
+      "description": "0 为原始披露值；1 取自后来报告的比较期，数值可能修订过"
+     }
+    ],
     "x-libfinance-present": {
      "index": [
       "order_book_id",
@@ -3996,7 +4237,7 @@
   "/v1/get_financial_metrics": {
    "post": {
     "operationId": "get_financial_metrics",
-    "summary": "获取财务衍生指标（RQData ``get_factor`` 同形），CN 与 US 同一套指标。",
+    "summary": "获取逐交易日的财务衍生指标（如 ROE、营收 TTM、增长率），A 股与美股同一套公式。每天的值来自当天收盘后可见的最新报告。",
     "tags": [
      "financialmetrics"
     ],
@@ -4018,7 +4259,8 @@
              "type": "string"
             }
            }
-          ]
+          ],
+          "description": "证券代码，单个字符串或列表。格式为 <代码>.<命名空间>，如 600000.XSHG（上交所）、000001.XSHE（深交所）、AAPL.US（美股）、000300.XSHG（指数）"
          },
          "fields": {
           "anyOf": [
@@ -4031,7 +4273,8 @@
              "type": "string"
             }
            }
-          ]
+          ],
+          "description": "指标名，单个或列表，如 roe_lf、revenue_ttm、net_profit_growth_lyr、debt_to_assets_lf。全部指标、公式与单位见 https://libfinance.readthedocs.io/zh-cn/latest/reference/financial_dictionary.html"
          },
          "start_date": {
           "anyOf": [
@@ -4042,7 +4285,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "开始日期（ISO 日期，含当日）；与 end_date 都省略时取最近一个交易日"
          },
          "end_date": {
           "anyOf": [
@@ -4053,7 +4297,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "结束日期（ISO 日期，含当日）"
          }
         },
         "additionalProperties": false,
@@ -4225,7 +4470,8 @@
              "type": "string"
             }
            }
-          ]
+          ],
+          "description": "证券代码，单个字符串或列表。格式为 <代码>.<命名空间>，如 600000.XSHG（上交所）、000001.XSHE（深交所）、AAPL.US（美股）、000300.XSHG（指数）"
          },
          "factor_names": {
           "anyOf": [
@@ -4238,15 +4484,18 @@
              "type": "string"
             }
            }
-          ]
+          ],
+          "description": "因子库名或因子全名，单个或列表，如 system/barra-cne5（整个库）、system/qlib/MA5（单个因子）。用 list_factors 查全名，含义见 https://libfinance.readthedocs.io/zh-cn/latest/reference/factor_dictionary.html"
          },
          "start_date": {
           "type": "string",
-          "format": "date"
+          "format": "date",
+          "description": "开始日期（ISO 日期，含当日）；与 end_date 相同时是当天的截面"
          },
          "end_date": {
           "type": "string",
-          "format": "date"
+          "format": "date",
+          "description": "结束日期（ISO 日期，含当日）"
          },
          "universe": {
           "anyOf": [
@@ -4266,7 +4515,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "截面因子的计算范围，单个代码或列表；省略则为当天全部 A 股。只影响截面因子"
          }
         },
         "additionalProperties": false,
@@ -4424,7 +4674,7 @@
   "/v1/list_factor_libraries": {
    "post": {
     "operationId": "list_factor_libraries",
-    "summary": "列出因子库：[{name, version, factors, description}]。",
+    "summary": "列出因子库：名称、版本、因子数量和说明。",
     "tags": [
      "factorsdaybar"
     ],
@@ -4596,7 +4846,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "因子库名，如 system/barra-cne5；省略则返回全部库的因子"
          }
         },
         "additionalProperties": false
@@ -4733,7 +4984,7 @@
   "/v1/get_index_constituents": {
    "post": {
     "operationId": "get_index_constituents",
-    "summary": "获取指数在 as_of 的成分证券 order_book_id；没有市场发布该指数为 None。",
+    "summary": "获取指数在 as_of 当天的成分证券代码；指数当天不存在时为 null。",
     "tags": [
      "indexconstituents"
     ],
@@ -4745,7 +4996,8 @@
         "type": "object",
         "properties": {
          "order_book_id": {
-          "type": "string"
+          "type": "string",
+          "description": "指数代码，如 000300.XSHG（沪深300）、SPX.US"
          },
          "as_of": {
           "anyOf": [
@@ -4756,7 +5008,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "观察时点（ISO 日期）：返回那一天的成分或归属。省略则取数据已确认的最新日期；回测应显式传入"
          }
         },
         "additionalProperties": false,
@@ -4912,7 +5165,8 @@
              "type": "string"
             }
            }
-          ]
+          ],
+          "description": "证券代码，单个字符串或列表。格式为 <代码>.<命名空间>，如 600000.XSHG（上交所）、000001.XSHE（深交所）、AAPL.US（美股）、000300.XSHG（指数）"
          },
          "source": {
           "anyOf": [
@@ -4922,7 +5176,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "指数发布机构，如 CSI、SPDJI；省略则返回全部发布机构"
          },
          "as_of": {
           "anyOf": [
@@ -4933,7 +5188,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "观察时点（ISO 日期）：返回那一天的成分或归属。省略则取数据已确认的最新日期；回测应显式传入"
          }
         },
         "additionalProperties": false,
@@ -5076,7 +5332,7 @@
   "/v1/get_index_weights": {
    "post": {
     "operationId": "get_index_weights",
-    "summary": "获取指数在 as_of 的成分权重（非锚点日按复权收益率漂移）；没有市场发布该指数为 None。",
+    "summary": "获取指数在 as_of 当天的成分权重。权重是月末快照，其余日子由最近一期快照漂移得到。",
     "tags": [
      "indexweight"
     ],
@@ -5088,7 +5344,8 @@
         "type": "object",
         "properties": {
          "order_book_id": {
-          "type": "string"
+          "type": "string",
+          "description": "指数代码，如 000300.XSHG（沪深300）、SPX.US"
          },
          "as_of": {
           "anyOf": [
@@ -5099,7 +5356,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "观察时点（ISO 日期）：返回那一天的权重。省略则取指数已确认的最新日期；回测应显式传入"
          }
         },
         "additionalProperties": false,
@@ -5236,13 +5494,44 @@
      }
     },
     "x-libfinance-returns": "dataframe",
-    "x-libfinance-target": "indexweight.get_index_weights"
+    "x-libfinance-target": "indexweight.get_index_weights",
+    "x-libfinance-columns": [
+     {
+      "name": "order_book_id",
+      "description": "成分证券代码"
+     },
+     {
+      "name": "weight",
+      "description": "权重，同一天内加总为 1",
+      "unit": "小数，0.01 即 1%"
+     },
+     {
+      "name": "methodology",
+      "description": "权重的计算方式，如 VENDOR_SNAPSHOT 为发布的权重快照原样使用"
+     },
+     {
+      "name": "source",
+      "description": "指数发布机构"
+     },
+     {
+      "name": "basis",
+      "description": "权重的来历：origin 由数据源直接发布，reconstructed 按指数编制方法重构"
+     },
+     {
+      "name": "date",
+      "description": "权重所在的日子：月末快照日；由快照漂移得到时为 as_of"
+     },
+     {
+      "name": "quality_flags",
+      "description": "已知的近似，列表；DRIFTED 表示由最近一期快照按复权收益率漂移得到，空列表表示没有已知近似"
+     }
+    ]
    }
   },
   "/v1/get_industry_constituents": {
    "post": {
     "operationId": "get_industry_constituents",
-    "summary": "获取行业在 as_of 的成分证券 order_book_id；行业不存在为 None。",
+    "summary": "获取行业在 as_of 当天的成分证券代码；行业当天不存在时为 null。",
     "tags": [
      "industryconstituents"
     ],
@@ -5254,7 +5543,8 @@
         "type": "object",
         "properties": {
          "order_book_id": {
-          "type": "string"
+          "type": "string",
+          "description": "行业代码，格式为 <分类代码>.<分类体系>，如 480000.SW（申万银行）、10.GICS"
          },
          "as_of": {
           "anyOf": [
@@ -5265,7 +5555,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "观察时点（ISO 日期）：返回那一天的成分或归属。省略则取数据已确认的最新日期；回测应显式传入"
          }
         },
         "additionalProperties": false,
@@ -5421,7 +5712,8 @@
              "type": "string"
             }
            }
-          ]
+          ],
+          "description": "证券代码，单个字符串或列表。格式为 <代码>.<命名空间>，如 600000.XSHG（上交所）、000001.XSHE（深交所）、AAPL.US（美股）、000300.XSHG（指数）"
          },
          "source": {
           "anyOf": [
@@ -5431,7 +5723,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "分类体系，如 SW（申万）、GICS；省略则返回全部分类体系"
          },
          "level": {
           "anyOf": [
@@ -5441,7 +5734,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "分类层级，1 最粗（申万有 1、2、3 级）；省略则返回全部层级"
          },
          "as_of": {
           "anyOf": [
@@ -5452,7 +5746,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "观察时点（ISO 日期）：返回那一天的成分或归属。省略则取数据已确认的最新日期；回测应显式传入"
          }
         },
         "additionalProperties": false,
@@ -5607,7 +5902,8 @@
         "type": "object",
         "properties": {
          "order_book_id": {
-          "type": "string"
+          "type": "string",
+          "description": "行业代码，格式为 <分类代码>.<分类体系>，如 480000.SW（申万银行）、10.GICS"
          },
          "as_of": {
           "anyOf": [
@@ -5618,7 +5914,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "观察时点（ISO 日期）：返回那一天的成分或归属。省略则取数据已确认的最新日期；回测应显式传入"
          }
         },
         "additionalProperties": false,
@@ -5761,7 +6058,7 @@
   "/v1/get_theme_constituents": {
    "post": {
     "operationId": "get_theme_constituents",
-    "summary": "获取主题在 as_of 的成分证券 order_book_id；主题不存在为 None。",
+    "summary": "获取主题在 as_of 当天的成分证券代码；主题当天不存在时为 null。",
     "tags": [
      "themeconstituents"
     ],
@@ -5773,7 +6070,8 @@
         "type": "object",
         "properties": {
          "order_book_id": {
-          "type": "string"
+          "type": "string",
+          "description": "主题代码，如 300008.THS"
          },
          "as_of": {
           "anyOf": [
@@ -5784,7 +6082,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "观察时点（ISO 日期）：返回那一天的成分或归属。省略则取数据已确认的最新日期；回测应显式传入"
          }
         },
         "additionalProperties": false,
@@ -5940,7 +6239,8 @@
              "type": "string"
             }
            }
-          ]
+          ],
+          "description": "证券代码，单个字符串或列表。格式为 <代码>.<命名空间>，如 600000.XSHG（上交所）、000001.XSHE（深交所）、AAPL.US（美股）、000300.XSHG（指数）"
          },
          "source": {
           "anyOf": [
@@ -5950,7 +6250,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "主题定义方，如 THS；省略则返回全部定义方"
          },
          "as_of": {
           "anyOf": [
@@ -5961,7 +6262,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "观察时点（ISO 日期）：返回那一天的成分或归属。省略则取数据已确认的最新日期；回测应显式传入"
          }
         },
         "additionalProperties": false,
@@ -6116,7 +6418,8 @@
         "type": "object",
         "properties": {
          "order_book_id": {
-          "type": "string"
+          "type": "string",
+          "description": "主题代码，如 300008.THS"
          },
          "as_of": {
           "anyOf": [
@@ -6127,7 +6430,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "观察时点（ISO 日期）：返回那一天的成分或归属。省略则取数据已确认的最新日期；回测应显式传入"
          }
         },
         "additionalProperties": false,
@@ -6270,7 +6574,7 @@
   "/v1/get_shares": {
    "post": {
     "operationId": "get_shares",
-    "summary": "获取逐交易日的股本面板（统一字段、证券层级），按证券代码路由，索引为 (order_book_id, date)。",
+    "summary": "获取逐交易日的股本：总股本、流通股本、自由流通股本等。",
     "tags": [
      "shares"
     ],
@@ -6292,7 +6596,8 @@
              "type": "string"
             }
            }
-          ]
+          ],
+          "description": "证券代码，单个字符串或列表。格式为 <代码>.<命名空间>，如 600000.XSHG（上交所）、000001.XSHE（深交所）、AAPL.US（美股）、000300.XSHG（指数）"
          },
          "start_date": {
           "anyOf": [
@@ -6303,7 +6608,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "开始日期（ISO 日期，含当日）；省略则为 end_date 前 92 天"
          },
          "end_date": {
           "anyOf": [
@@ -6314,19 +6620,36 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "结束日期（ISO 日期，含当日）；省略则为交易日历的最后一个交易日"
          },
          "fields": {
           "anyOf": [
            {
             "anyOf": [
              {
-              "type": "string"
+              "type": "string",
+              "enum": [
+               "issued_shares",
+               "tradable_shares",
+               "restricted_shares",
+               "free_float_shares",
+               "preferred_shares",
+               "shares_outstanding"
+              ]
              },
              {
               "type": "array",
               "items": {
-               "type": "string"
+               "type": "string",
+               "enum": [
+                "issued_shares",
+                "tradable_shares",
+                "restricted_shares",
+                "free_float_shares",
+                "preferred_shares",
+                "shares_outstanding"
+               ]
               }
              }
             ]
@@ -6334,7 +6657,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "股本字段，单个或列表；省略则返回全部字段"
          },
          "as_of": {
           "anyOf": [
@@ -6345,7 +6669,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "观察时点（ISO 日期）：只用截至该日已知的信息。省略则取最新版本，可能包含当时还没有的信息；回测应显式传入"
          }
         },
         "additionalProperties": false,
@@ -6483,6 +6808,46 @@
     },
     "x-libfinance-returns": "dataframe",
     "x-libfinance-target": "shares.get_shares_panel",
+    "x-libfinance-columns": [
+     {
+      "name": "order_book_id",
+      "description": "证券代码"
+     },
+     {
+      "name": "date",
+      "description": "交易日"
+     },
+     {
+      "name": "issued_shares",
+      "description": "已发行股本（总股本，公司层级）",
+      "unit": "股"
+     },
+     {
+      "name": "tradable_shares",
+      "description": "可流通股本（A 股为流通 A 股）",
+      "unit": "股"
+     },
+     {
+      "name": "restricted_shares",
+      "description": "限售（非流通）股本",
+      "unit": "股"
+     },
+     {
+      "name": "free_float_shares",
+      "description": "自由流通股本：剔除限售、控股股东等持股后的部分（A 股为供应商估算）",
+      "unit": "股"
+     },
+     {
+      "name": "preferred_shares",
+      "description": "优先股",
+      "unit": "股"
+     },
+     {
+      "name": "shares_outstanding",
+      "description": "流通在外股数（证券层级）；A 股为 null",
+      "unit": "股"
+     }
+    ],
     "x-libfinance-present": {
      "index": [
       "order_book_id",
@@ -6494,7 +6859,7 @@
   "/v1/get_turnover_rate": {
    "post": {
     "operationId": "get_turnover_rate",
-    "summary": "获取 CN/US 日频换手率：列 order_book_id、date、turnover_rate（小数，0.01 即 1%），停牌日无行。CN 用 A 股自由流通股本（缺失时 A 股流通股本）；US 用当日在外股数。只给一个日期取那一天，都不给取最近两周内最后一个有行情的交易日。",
+    "summary": "获取逐交易日的换手率（小数，0.01 即 1%）；停牌日没有行。",
     "tags": [
      "financialmetrics"
     ],
@@ -6516,7 +6881,8 @@
              "type": "string"
             }
            }
-          ]
+          ],
+          "description": "证券代码，单个字符串或列表。格式为 <代码>.<命名空间>，如 600000.XSHG（上交所）、000001.XSHE（深交所）、AAPL.US（美股）、000300.XSHG（指数）"
          },
          "start_date": {
           "anyOf": [
@@ -6527,7 +6893,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "开始日期（ISO 日期，含当日）；只给一个日期时取那一天"
          },
          "end_date": {
           "anyOf": [
@@ -6538,7 +6905,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "结束日期（ISO 日期，含当日）；两个日期都省略时，取各市场最近两周内最后一个有行情的交易日"
          }
         },
         "additionalProperties": false,
@@ -6676,6 +7044,21 @@
     },
     "x-libfinance-returns": "dataframe",
     "x-libfinance-target": "financialmetrics.get_turnover_rate",
+    "x-libfinance-columns": [
+     {
+      "name": "order_book_id",
+      "description": "证券代码"
+     },
+     {
+      "name": "date",
+      "description": "交易日；停牌日没有行"
+     },
+     {
+      "name": "turnover_rate",
+      "description": "换手率。A 股为未复权成交量 ÷ 自由流通股本（没有时用流通股本），美股为未复权成交量 ÷ 当日已发行股数",
+      "unit": "小数，0.01 即 1%"
+     }
+    ],
     "x-libfinance-present": {
      "index": [
       "order_book_id",
@@ -6687,7 +7070,7 @@
   "/v1/get_last_quotes": {
    "post": {
     "operationId": "get_last_quotes",
-    "summary": "{order_book_id: quote dict or null}",
+    "summary": "获取证券的最新行情快照；当前没有快照的代码为 null。",
     "tags": [
      "service"
     ],
@@ -6702,7 +7085,8 @@
           "type": "array",
           "items": {
            "type": "string"
-          }
+          },
+          "description": "证券代码列表，只查一只也要用列表。格式为 <代码>.<命名空间>，如 600000.XSHG（上交所）、000001.XSHE（深交所）、AAPL.US（美股）、000300.XSHG（指数）"
          }
         },
         "additionalProperties": false,

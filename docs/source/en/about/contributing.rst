@@ -36,8 +36,16 @@ The repository has one version: ``VERSION`` at its root. The C++ client (``cpp/C
 version, ``LIBFINANCE_VERSION``, the cmake package version) and the Python client (``python/VERSION`` links to it;
 ``libfinance.__version__``) both read it, so a version change edits that one file. The TypeScript client
 (``ts/package.json``, npm package ``@stateoftheart-quant/libfinance``) carries the same version (CI's ``npm run check-version``);
-sync it with ``npm version <VERSION> --no-git-tag-version``. To release, publish a GitHub Release tagged
+sync it with ``npm version <VERSION> --no-git-tag-version``. The command line tool
+(``cli/package.json``, npm package ``@stateoftheart-quant/libfinance-cli``) does the same. To release, publish a GitHub Release tagged
 ``v<VERSION>``: it publishes PyPI and npm together, and refuses a tag that does not match ``VERSION``.
+
+Command line tool
+=================
+
+The commands, options and output format of ``cli/`` are an interface that agents and scripts rely on. **Open an issue
+before adding a command line option or an environment variable.** ``cli/test/interface.json`` records the interface and
+a test fails when it changes; for an intended change run ``UPDATE_INTERFACE=1 npm test``.
 
 Contract version
 ================

@@ -107,6 +107,30 @@ def param_types(contract):
     return out
 
 
+def param_docs(contract):
+    """wire name -> {param -> {description, enum}}: the function of the same name documents them; a wire
+    function no user function wraps carries its own `param_docs`."""
+    functions = {fn["name"]: fn for fn in contract["functions"]}
+    out = {}
+    for wire, spec in contract["wire"].items():
+        documented = {p["name"]: p for p in functions.get(wire, {}).get("params", [])}
+        documented.update(spec.get("param_docs", {}))
+        out[wire] = {p: {k: documented[p][k] for k in ("description", "enum") if k in documented[p]}
+                     for p in spec["params"] if p in documented}
+    return out
+
+
+def with_enum(schema, values):
+    """The schema with its strings limited to `values` (the items, where it takes a list)."""
+    if schema.get("type") == "string":
+        return {**schema, "enum": values}
+    if "anyOf" in schema:
+        return {**schema, "anyOf": [with_enum(s, values) for s in schema["anyOf"]]}
+    if schema.get("type") == "array":
+        return {**schema, "items": with_enum(schema["items"], values)}
+    return schema
+
+
 def load_capabilities(path):
     if not os.path.exists(path):
         return {}
@@ -159,7 +183,7 @@ def ok_response(returns, note):
     return {"description": desc, "headers": headers, "content": content}
 
 
-def operation(name, spec, types, caps, contract=None):
+def operation(name, spec, types, caps, contract=None, docs=None):
     cap = caps.get(spec.get("target") or "", {})
     cap_params = {p["name"]: p for p in cap.get("params", [])}
     if spec.get("target") is None and contract is not None:
@@ -171,6 +195,11 @@ def operation(name, spec, types, caps, contract=None):
     props, required = {}, []
     for p in spec["params"]:
         s = dict(schema_for(types.get(p)))
+        doc = (docs or {}).get(p, {})
+        if "enum" in doc:
+            s = with_enum(s, doc["enum"])
+        if "description" in doc:
+            s["description"] = doc["description"]
         cp = cap_params.get(p)
         if cp is not None:
             if cp.get("required"):
@@ -185,7 +214,7 @@ def operation(name, spec, types, caps, contract=None):
         body["required"] = required
     op = {
         "operationId": name.replace(".", "_"),
-        "summary": cap.get("summary") or spec.get("note") or name,
+        "summary": spec.get("summary") or cap.get("summary") or spec.get("note") or name,
         "tags": [name.split(".")[0] if "." in name else (cap.get("namespace") or "service")],
         "requestBody": {"required": False, "content": {"application/json": {"schema": body}}},
         "responses": {"200": ok_response(spec["returns"], spec.get("note")), **common_errors()},
@@ -195,7 +224,11 @@ def operation(name, spec, types, caps, contract=None):
         op["x-libfinance-target"] = spec["target"]
     if cap.get("limits"):
         op["x-libfinance-limits"] = cap["limits"]
-    present = next((fn.get("present") for fn in (contract or {}).get("functions", []) if fn["name"] == name), None)
+    function = next((fn for fn in (contract or {}).get("functions", []) if fn["name"] == name), {})
+    if function.get("columns"):
+        # the table's fixed columns as the clients show them (after x-libfinance-present): name, meaning, unit
+        op["x-libfinance-columns"] = function["columns"]
+    present = function.get("present")
     if present:
         # what every client does to this answer for its users (rename columns, index, records as a table)
         op["x-libfinance-present"] = present
@@ -204,9 +237,10 @@ def operation(name, spec, types, caps, contract=None):
 
 def build(contract, caps):
     types = param_types(contract)
+    docs = param_docs(contract)
     paths = {}
     for name, spec in contract["wire"].items():
-        paths["/v1/" + name] = {"post": operation(name, spec, types[name], caps, contract)}
+        paths["/v1/" + name] = {"post": operation(name, spec, types[name], caps, contract, docs[name])}
     for name, extra in EXTRA_PATHS.items():
         paths["/v1/" + name] = {"post": {
             "operationId": name, "summary": extra["summary"], "description": extra["description"],

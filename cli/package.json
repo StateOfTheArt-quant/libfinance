@@ -1,0 +1,41 @@
+{
+  "name": "@stateoftheart-quant/libfinance-cli",
+  "version": "0.1.15",
+  "description": "libfinance on the command line, for agents and scripts: find a security, look up a function, fetch data as JSON, CSV or Arrow",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/StateOfTheArt-quant/libfinance.git",
+    "directory": "cli"
+  },
+  "homepage": "https://github.com/StateOfTheArt-quant/libfinance/tree/main/cli#readme",
+  "type": "module",
+  "bin": {
+    "libfinance": "dist/libfinance.mjs"
+  },
+  "files": [
+    "dist/libfinance.mjs",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18.3"
+  },
+  "scripts": {
+    "gen": "node scripts/gen.mjs",
+    "check-gen": "node scripts/gen.mjs --check",
+    "typecheck": "tsc -p tsconfig.json",
+    "build": "node scripts/gen.mjs && node scripts/build.mjs",
+    "test": "npm run typecheck && npm run build && node --test test/*.test.mjs",
+    "check-version": "node scripts/check-version.mjs",
+    "prepack": "npm run build"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "esbuild": "~0.28.2",
+    "typescript": "~5.6.3"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

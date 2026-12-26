@@ -1,10 +1,10 @@
 name: HTTP API (OpenAPI + TS SDK)
 on:
   pull_request:
-    paths: ["contract/**", "ts/**", "docs/examples/ts/**", "example/ts/**", "docs/_shared/update_examples.py", "VERSION", ".github/workflows/http-sdk.yml"]
+    paths: ["contract/**", "ts/**", "cli/**", "docs/examples/ts/**", "example/ts/**", "docs/_shared/update_examples.py", "VERSION", ".github/workflows/http-sdk.yml"]
   push:
     branches: [main]
-    paths: ["contract/**", "ts/**", "docs/examples/ts/**", "example/ts/**", "docs/_shared/update_examples.py", "VERSION", ".github/workflows/http-sdk.yml"]
+    paths: ["contract/**", "ts/**", "cli/**", "docs/examples/ts/**", "example/ts/**", "docs/_shared/update_examples.py", "VERSION", ".github/workflows/http-sdk.yml"]
 
 jobs:
   check:
@@ -27,9 +27,18 @@ jobs:
         with:
           node-version: "22"
           cache: npm
-          cache-dependency-path: ts/package-lock.json
+          cache-dependency-path: |
+            ts/package-lock.json
+            cli/package-lock.json
       - name: build and test the TS SDK
         working-directory: ts
+        run: |
+          npm ci
+          npm test
+          npm run check-gen
+          npm run check-version
+      - name: build and test the CLI
+        working-directory: cli
         run: |
           npm ci
           npm test

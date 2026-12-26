@@ -1,7 +1,7 @@
 # conformance
 
 同一组调用分别经 Python 客户端（`python/`，进程内，TCP）、C++ 客户端（`cpp/` 的 `libfinance-call`，TCP）、
-TypeScript 客户端（`ts/dist`，经 `ts_call.mjs`，HTTP）与裸 HTTP（`POST /v1/<函数>`）发给**同一个服务端**，逐项比对：表格按列名与行、日期按 ISO 日、数值 1e-9 相对误差、
+TypeScript 客户端（`ts/dist`，经 `ts_call.mjs`，HTTP）、命令行工具（`cli/dist`，HTTP）与裸 HTTP（`POST /v1/<函数>`）发给**同一个服务端**，逐项比对：表格按列名与行、日期按 ISO 日、数值 1e-9 相对误差、
 错误按类别与消息、告警（HTTP 为 `X-Libfinance-Notice` 头）按列表。另外核对 C++ 实现的函数与
 `contract/contract.json` 的清单完全一致、TypeScript 客户端覆盖清单里的全部函数。
 
@@ -16,8 +16,11 @@ TypeScript 客户端（`ts/dist`，经 `ts_call.mjs`，HTTP）与裸 HTTP（`POS
 ```bash
 LIBFINANCE_HOST=127.0.0.1 LIBFINANCE_PORT=8080 \
     python contract/conformance/run.py --call cpp/build/tools/libfinance-call --http http://127.0.0.1:8081 \
-        --ts http://127.0.0.1:8081 [--cafile ca.pem] [--only get_price]    # --ts 前先 cd ts && npm run build
+        --ts http://127.0.0.1:8081 --cli http://127.0.0.1:8081 [--cafile ca.pem] [--only get_price]
+# --ts、--cli 前先在 ts/、cli/ 下 npm run build
 ```
+
+命令行工具（2026-12-26，本地服务端 v0.1.34，contract 0.2.1）：79 个用例，Python ≡ CLI ≡ HTTP，**0 个不同**。
 
 最近一次（2026-12-15，生产服务端 v0.1.32，contract 0.2.0）：79 个用例（含参数错误、越界、未知代码等），
 Python ≡ C++ ≡ TypeScript ≡ HTTP，**0 个不同**。（2026-12-14，本地服务端：Python ≡ C++ ≡ HTTP，0 个不同。）改动之前（服务端 v0.1.31）Python 与 HTTP 有 49 个不同。

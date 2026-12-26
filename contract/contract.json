@@ -1,6 +1,6 @@
 {
   "contract": "libfinance",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "notes": [
     "version: the interface's own version, apart from the release VERSION (a release names the contract it ships; many releases can ship one contract). 0.x: a breaking change raises the minor number (0.1.x -> 0.2.0), a compatible one the patch number; contract/check_version.py enforces it. Was 3.4.0 before the 0.x numbering, the same interface.",
     "functions: since 0.1.1 every function is a wire function of the same name and parameters: the server does all the work (checks, composition, order, notices), so every client and plain HTTP get the same answer. `server`: what the server does beyond the data family (sort: the answer's row order; numbers=float: decimals answered as float64; normalize: argument spellings accepted). `present`: how a client shows the answer in its language (rename columns, index, records -> table); it changes no value. Client-only parameters (all_instruments' cached) are marked client_only.",
@@ -9,29 +9,30 @@
     "target: the data family capability (<namespace>.<method>) that serves a wire function; the server gives the function the target's parameters and exposure policy. null: served by the server itself (ping, describe_capabilities, live quotes) or by nothing yet.",
     "types: str | int | bool | date (an ISO day; clients also accept their language's date types) | T? (optional) | list[T] | str_or_list (one string or a list of them).",
     "returns: dataframe = a table (wire: {type: arrow, data: <Arrow IPC>}, or {type: pandas, data: <orient=table JSON>} from the Python service); datetime_index = a list of days; raw = JSON.",
-    "identity: a security is named by order_book_id. Internal identities (permanent_id, listing_id, event_id, confirmed_by_revision, identity_quality) never cross the wire: the server drops them from every answer."
+    "identity: a security is named by order_book_id. Internal identities (permanent_id, listing_id, event_id, confirmed_by_revision, identity_quality) never cross the wire: the server drops them from every answer.",
+    "documentation: a parameter may carry `description` and `enum` (the accepted values; of the items when it takes a list); a function may carry `columns`, the fixed columns of its table as clients show them ({name, description, unit?}); a wire function may carry `summary` (one line; default: the server's own) and `param_docs` ({parameter: {description, enum?}}) for parameters no user function documents. They describe the interface and change nothing in it."
   ],
   "wire": {
-    "ping": {"target": null, "params": [], "returns": "raw", "note": "{version, data_version, ...}; data_version keys the clients' versioned caches"},
-    "describe_capabilities": {"target": null, "params": [], "returns": "raw", "note": "per function: name, api, limits (e.g. clamp_date_window) for the caller's level"},
+    "ping": {"target": null, "params": [], "returns": "raw", "note": "{version, data_version, ...}; data_version keys the clients' versioned caches", "summary": "检查服务是否可用，返回服务版本、数据版本 data_version 和调用方；不计额度。"},
+    "describe_capabilities": {"target": null, "params": [], "returns": "raw", "note": "per function: name, api, limits (e.g. clamp_date_window) for the caller's level", "summary": "列出服务端每个能力的参数、说明，以及当前档位的限制。"},
 
-    "get_trading_calendar": {"target": "calendar.get_trading_calendar", "params": ["market"], "returns": "datetime_index"},
-    "get_calendar_coverage": {"target": "calendar.coverage", "params": ["market"], "returns": "raw", "note": "{history_start, confirmed_through, exchanges}"},
-    "get_all_trading_dates": {"target": null, "params": ["market"], "returns": "datetime_index", "note": "every session of the market's calendar"},
-    "get_trading_dates": {"target": null, "params": ["start_date", "end_date", "market"], "returns": "datetime_index", "note": "sessions within [start_date, end_date]; CalendarCoverageError outside the confirmed range"},
-    "get_previous_trading_date": {"target": null, "params": ["date", "n", "market"], "returns": "raw", "note": "the n-th session strictly before date, as an ISO day"},
-    "get_next_trading_date": {"target": null, "params": ["date", "n", "market"], "returns": "raw", "note": "the n-th session strictly after date, as an ISO day"},
-    "is_trading_date": {"target": null, "params": ["date", "market"], "returns": "raw", "note": "true on a session"},
-    "get_n_trading_dates_until": {"target": null, "params": ["date", "n", "market"], "returns": "datetime_index", "note": "the last n sessions up to date (fewer at the start of history)"},
-    "count_trading_dates": {"target": null, "params": ["start_date", "end_date", "market"], "returns": "raw", "note": "sessions within [start_date, end_date]"},
+    "get_trading_calendar": {"target": "calendar.get_trading_calendar", "params": ["market"], "returns": "datetime_index", "param_docs": {"market": {"description": "市场：cn 为 A 股，us 为美股", "enum": ["cn", "us"]}}},
+    "get_calendar_coverage": {"target": "calendar.coverage", "params": ["market"], "returns": "raw", "note": "{history_start, confirmed_through, exchanges}", "summary": "获取交易日历确认的起止日期。日历包含未来，不代表行情也更新到那天。"},
+    "get_all_trading_dates": {"target": null, "params": ["market"], "returns": "datetime_index", "note": "every session of the market's calendar", "summary": "获取一个市场日历中的全部交易日。"},
+    "get_trading_dates": {"target": null, "params": ["start_date", "end_date", "market"], "returns": "datetime_index", "note": "sessions within [start_date, end_date]; CalendarCoverageError outside the confirmed range", "summary": "获取区间内的全部交易日（含两端）。"},
+    "get_previous_trading_date": {"target": null, "params": ["date", "n", "market"], "returns": "raw", "note": "the n-th session strictly before date, as an ISO day", "summary": "获取指定日期之前（不含当日）的第 n 个交易日。"},
+    "get_next_trading_date": {"target": null, "params": ["date", "n", "market"], "returns": "raw", "note": "the n-th session strictly after date, as an ISO day", "summary": "获取指定日期之后（不含当日）的第 n 个交易日。"},
+    "is_trading_date": {"target": null, "params": ["date", "market"], "returns": "raw", "note": "true on a session", "summary": "判断指定日期是否为交易日。"},
+    "get_n_trading_dates_until": {"target": null, "params": ["date", "n", "market"], "returns": "datetime_index", "note": "the last n sessions up to date (fewer at the start of history)", "summary": "获取截至指定日期（含）的最后 n 个交易日。"},
+    "count_trading_dates": {"target": null, "params": ["start_date", "end_date", "market"], "returns": "raw", "note": "sessions within [start_date, end_date]", "summary": "统计区间内（含两端）的交易日数量。"},
 
     "all_instruments": {"target": "instrument.all_instruments", "params": ["type", "market", "source", "as_of"], "returns": "dataframe"},
-    "instruments": {"target": "instrument.instruments", "params": ["order_book_ids", "as_of", "last_known"], "returns": "raw", "note": "one code: an instrument dict or null; a list: a list in input order, the codes that name nothing left out"},
+    "instruments": {"target": "instrument.instruments", "params": ["order_book_ids", "as_of", "last_known"], "returns": "raw", "note": "one code: an instrument dict or null; a list: a list in input order, the codes that name nothing left out", "summary": "按代码查询证券的详细信息。传单个代码返回一个对象或 null；传列表返回列表，查不到的代码不出现在结果里。"},
 
     "get_price": {"target": "daybar.get_price", "params": ["order_book_ids", "start_date", "end_date", "frequency", "fields", "skip_suspended", "include_now", "adjust_type", "adjust_orig"], "returns": "dataframe", "note": "columns order_book_id, session_date, fields..."},
-    "get_price_coverage": {"target": null, "params": ["market"], "returns": "raw", "note": "{type: {venue: {start, end, raw_end, adjust_cutoff?}}}: daybar coverage, stock end capped by the ex-factor cutoff"},
-    "daybar.coverage": {"target": "daybar.coverage", "params": ["type"], "returns": "raw", "note": "{type: {market: {venue: {coverage_start, coverage_end, ...}}}}: what get_price_coverage reads"},
-    "exfactor.coverage": {"target": "exfactor.coverage", "params": ["market"], "returns": "raw", "note": "{market, cutoff, ...}: adjusted prices end at the cutoff"},
+    "get_price_coverage": {"target": null, "params": ["market"], "returns": "raw", "note": "{type: {venue: {start, end, raw_end, adjust_cutoff?}}}: daybar coverage, stock end capped by the ex-factor cutoff", "summary": "获取日线行情的覆盖区间，按证券类型和交易所给出。end 是默认前复权价能查到的最后一天。"},
+    "daybar.coverage": {"target": "daybar.coverage", "params": ["type"], "returns": "raw", "note": "{type: {market: {venue: {coverage_start, coverage_end, ...}}}}: what get_price_coverage reads", "summary": "获取行情数据集自身的覆盖区间，不考虑复权因子；一般用 get_price_coverage。", "param_docs": {"type": {"description": "证券类型：stock 股票、index 指数；省略则返回全部", "enum": ["stock", "index"]}}},
+    "exfactor.coverage": {"target": "exfactor.coverage", "params": ["market"], "returns": "raw", "note": "{market, cutoff, ...}: adjusted prices end at the cutoff", "summary": "获取复权因子的截止日、口径与排除的事件类型；省略 market 返回全部市场。", "param_docs": {"market": {"description": "市场：cn 为 A 股，us 为美股；省略则返回全部市场", "enum": ["cn", "us"]}}},
     "get_ex_factor": {"target": "exfactor.get_ex_factor", "params": ["order_book_ids", "start_date", "end_date"], "returns": "dataframe", "note": "indexed by ex_date: order_book_id, ex_factor, ex_cum_factor"},
 
     "get_dividends": {"target": "dividend.get_dividends", "params": ["order_book_ids", "start_date", "end_date", "fields", "as_of"], "returns": "dataframe"},
@@ -39,70 +40,321 @@
     "get_allotments": {"target": "allotment.get_allotments", "params": ["order_book_ids", "start_date", "end_date", "fields", "as_of"], "returns": "dataframe"},
     "get_spinoffs": {"target": "spinoff.get_spinoffs", "params": ["order_book_ids", "start_date", "end_date", "fields", "as_of"], "returns": "dataframe"},
 
-    "get_pit_financials_ex": {"target": "financialstatement.get_pit_financials_ex", "params": ["order_book_ids", "fields", "start_quarter", "end_quarter", "as_of", "statements"], "returns": "dataframe", "note": "columns order_book_id, quarter, info_date, then one per field, if_adjusted"},
-    "get_financial_metrics": {"target": "financialmetrics.get_financial_metrics", "params": ["order_book_ids", "fields", "start_date", "end_date"], "returns": "dataframe", "note": "columns order_book_id, date, then one per field: the value on each trading day from the latest report visible that day"},
+    "get_pit_financials_ex": {"target": "financialstatement.get_pit_financials_ex", "params": ["order_book_ids", "fields", "start_quarter", "end_quarter", "as_of", "statements"], "returns": "dataframe", "note": "columns order_book_id, quarter, info_date, then one per field, if_adjusted", "summary": "获取季度财务报表（利润表、资产负债表、现金流量表），可按 as_of 还原当时已披露的版本。"},
+    "get_financial_metrics": {"target": "financialmetrics.get_financial_metrics", "params": ["order_book_ids", "fields", "start_date", "end_date"], "returns": "dataframe", "note": "columns order_book_id, date, then one per field: the value on each trading day from the latest report visible that day", "summary": "获取逐交易日的财务衍生指标（如 ROE、营收 TTM、增长率），A 股与美股同一套公式。每天的值来自当天收盘后可见的最新报告。"},
 
     "get_factor_exposure": {"target": "factorsdaybar.get_factor_exposure", "params": ["order_book_ids", "factor_names", "start_date", "end_date", "universe"], "returns": "dataframe", "note": "columns order_book_id, date, then one float32 column per factor (full names); cross-sectional factors are computed over universe on the server"},
-    "list_factor_libraries": {"target": "factorsdaybar.list_libraries", "params": [], "returns": "raw", "note": "[{name, version, factors, description}]"},
+    "list_factor_libraries": {"target": "factorsdaybar.list_libraries", "params": [], "returns": "raw", "note": "[{name, version, factors, description}]", "summary": "列出因子库：名称、版本、因子数量和说明。"},
     "list_factors": {"target": "factorsdaybar.list_factors", "params": ["library"], "returns": "raw", "note": "full factor names"},
 
-    "get_index_constituents": {"target": "indexconstituents.get_index_constituents", "params": ["order_book_id", "as_of"], "returns": "raw"},
+    "get_index_constituents": {"target": "indexconstituents.get_index_constituents", "params": ["order_book_id", "as_of"], "returns": "raw", "summary": "获取指数在 as_of 当天的成分证券代码；指数当天不存在时为 null。"},
     "get_instrument_indices": {"target": "indexconstituents.get_instrument_indices", "params": ["order_book_ids", "source", "as_of"], "returns": "dataframe"},
-    "get_index_weights": {"target": "indexweight.get_index_weights", "params": ["order_book_id", "as_of"], "returns": "dataframe"},
-    "get_industry_constituents": {"target": "industryconstituents.get_industry_constituents", "params": ["order_book_id", "as_of"], "returns": "raw"},
+    "get_index_weights": {"target": "indexweight.get_index_weights", "params": ["order_book_id", "as_of"], "returns": "dataframe", "summary": "获取指数在 as_of 当天的成分权重。权重是月末快照，其余日子由最近一期快照漂移得到。"},
+    "get_industry_constituents": {"target": "industryconstituents.get_industry_constituents", "params": ["order_book_id", "as_of"], "returns": "raw", "summary": "获取行业在 as_of 当天的成分证券代码；行业当天不存在时为 null。"},
     "get_instrument_industry": {"target": "industryconstituents.get_instrument_industry", "params": ["order_book_ids", "source", "level", "as_of"], "returns": "dataframe"},
     "get_industry_weights": {"target": "industryweight.get_industry_weights", "params": ["order_book_id", "as_of"], "returns": "dataframe"},
-    "get_theme_constituents": {"target": "themeconstituents.get_theme_constituents", "params": ["order_book_id", "as_of"], "returns": "raw"},
+    "get_theme_constituents": {"target": "themeconstituents.get_theme_constituents", "params": ["order_book_id", "as_of"], "returns": "raw", "summary": "获取主题在 as_of 当天的成分证券代码；主题当天不存在时为 null。"},
     "get_instrument_themes": {"target": "themeconstituents.get_instrument_themes", "params": ["order_book_ids", "source", "as_of"], "returns": "dataframe"},
     "get_theme_weights": {"target": "themeweight.get_theme_weights", "params": ["order_book_id", "as_of"], "returns": "dataframe"},
 
-    "get_shares": {"target": "shares.get_shares_panel", "params": ["order_book_ids", "start_date", "end_date", "fields", "as_of"], "returns": "dataframe", "note": "columns order_book_id, date, then one per unified share field"},
-    "get_turnover_rate": {"target": "financialmetrics.get_turnover_rate", "params": ["order_book_ids", "start_date", "end_date"], "returns": "dataframe", "note": "columns order_book_id, date, turnover_rate (a fraction): unadjusted volume / effective free float (else tradable shares) for CN A shares, or unadjusted volume / shares outstanding on that date for US stocks; a suspended session has no row"},
-    "get_last_quotes": {"target": null, "params": ["order_book_ids"], "returns": "raw", "note": "{order_book_id: quote dict or null}"}
+    "get_shares": {"target": "shares.get_shares_panel", "params": ["order_book_ids", "start_date", "end_date", "fields", "as_of"], "returns": "dataframe", "note": "columns order_book_id, date, then one per unified share field", "summary": "获取逐交易日的股本：总股本、流通股本、自由流通股本等。"},
+    "get_turnover_rate": {"target": "financialmetrics.get_turnover_rate", "params": ["order_book_ids", "start_date", "end_date"], "returns": "dataframe", "note": "columns order_book_id, date, turnover_rate (a fraction): unadjusted volume / effective free float (else tradable shares) for CN A shares, or unadjusted volume / shares outstanding on that date for US stocks; a suspended session has no row", "summary": "获取逐交易日的换手率（小数，0.01 即 1%）；停牌日没有行。"},
+    "get_last_quotes": {"target": null, "params": ["order_book_ids"], "returns": "raw", "note": "{order_book_id: quote dict or null}", "summary": "获取证券的最新行情快照；当前没有快照的代码为 null。"}
   },
   "functions": [
-    {"name": "get_all_trading_dates", "module": "calendar", "params": [{"name": "market", "type": "str", "default": "cn"}], "returns": "list[date]", "wire": ["get_all_trading_dates"]},
-    {"name": "get_calendar_coverage", "module": "calendar", "params": [{"name": "market", "type": "str", "default": "cn"}], "returns": "{history_start: date, confirmed_through: date}", "wire": ["get_calendar_coverage"]},
-    {"name": "get_trading_dates", "module": "calendar", "params": [{"name": "start_date", "type": "date"}, {"name": "end_date", "type": "date"}, {"name": "market", "type": "str", "default": "cn"}], "returns": "list[date]", "wire": ["get_trading_dates"]},
-    {"name": "get_previous_trading_date", "module": "calendar", "params": [{"name": "date", "type": "date"}, {"name": "n", "type": "int", "default": 1}, {"name": "market", "type": "str", "default": "cn"}], "returns": "date", "wire": ["get_previous_trading_date"]},
-    {"name": "get_next_trading_date", "module": "calendar", "params": [{"name": "date", "type": "date"}, {"name": "n", "type": "int", "default": 1}, {"name": "market", "type": "str", "default": "cn"}], "returns": "date", "wire": ["get_next_trading_date"]},
-    {"name": "is_trading_date", "module": "calendar", "params": [{"name": "date", "type": "date"}, {"name": "market", "type": "str", "default": "cn"}], "returns": "bool", "wire": ["is_trading_date"]},
-    {"name": "get_n_trading_dates_until", "module": "calendar", "params": [{"name": "date", "type": "date"}, {"name": "n", "type": "int"}, {"name": "market", "type": "str", "default": "cn"}], "returns": "list[date]", "wire": ["get_n_trading_dates_until"]},
-    {"name": "count_trading_dates", "module": "calendar", "params": [{"name": "start_date", "type": "date"}, {"name": "end_date", "type": "date"}, {"name": "market", "type": "str", "default": "cn"}], "returns": "int", "wire": ["count_trading_dates"]},
+    {"name": "get_all_trading_dates", "module": "calendar",
+     "params": [
+       {"name": "market", "type": "str", "default": "cn", "description": "市场：cn 为 A 股，us 为美股", "enum": ["cn", "us"]}
+     ],
+     "returns": "list[date]", "wire": ["get_all_trading_dates"]},
+    {"name": "get_calendar_coverage", "module": "calendar",
+     "params": [
+       {"name": "market", "type": "str", "default": "cn", "description": "市场：cn 为 A 股，us 为美股", "enum": ["cn", "us"]}
+     ],
+     "returns": "{history_start: date, confirmed_through: date}", "wire": ["get_calendar_coverage"]},
+    {"name": "get_trading_dates", "module": "calendar",
+     "params": [
+       {"name": "start_date", "type": "date", "description": "开始日期（ISO 日期，含当日），须在日历覆盖范围内"},
+       {"name": "end_date", "type": "date", "description": "结束日期（ISO 日期，含当日），须在日历覆盖范围内"},
+       {"name": "market", "type": "str", "default": "cn", "description": "市场：cn 为 A 股，us 为美股", "enum": ["cn", "us"]}
+     ],
+     "returns": "list[date]", "wire": ["get_trading_dates"]},
+    {"name": "get_previous_trading_date", "module": "calendar",
+     "params": [
+       {"name": "date", "type": "date", "description": "基准日期（ISO 日期），结果严格早于这一天"},
+       {"name": "n", "type": "int", "default": 1, "description": "往前数第几个交易日，1 为最近一个"},
+       {"name": "market", "type": "str", "default": "cn", "description": "市场：cn 为 A 股，us 为美股", "enum": ["cn", "us"]}
+     ],
+     "returns": "date", "wire": ["get_previous_trading_date"]},
+    {"name": "get_next_trading_date", "module": "calendar",
+     "params": [
+       {"name": "date", "type": "date", "description": "基准日期（ISO 日期），结果严格晚于这一天"},
+       {"name": "n", "type": "int", "default": 1, "description": "往后数第几个交易日，1 为最近一个"},
+       {"name": "market", "type": "str", "default": "cn", "description": "市场：cn 为 A 股，us 为美股", "enum": ["cn", "us"]}
+     ],
+     "returns": "date", "wire": ["get_next_trading_date"]},
+    {"name": "is_trading_date", "module": "calendar",
+     "params": [
+       {"name": "date", "type": "date", "description": "要判断的日期（ISO 日期）"},
+       {"name": "market", "type": "str", "default": "cn", "description": "市场：cn 为 A 股，us 为美股", "enum": ["cn", "us"]}
+     ],
+     "returns": "bool", "wire": ["is_trading_date"]},
+    {"name": "get_n_trading_dates_until", "module": "calendar",
+     "params": [
+       {"name": "date", "type": "date", "description": "截止日期（ISO 日期）；它本身是交易日时计入结果"},
+       {"name": "n", "type": "int", "description": "要取的交易日个数；历史不够时返回得少一些"},
+       {"name": "market", "type": "str", "default": "cn", "description": "市场：cn 为 A 股，us 为美股", "enum": ["cn", "us"]}
+     ],
+     "returns": "list[date]", "wire": ["get_n_trading_dates_until"]},
+    {"name": "count_trading_dates", "module": "calendar",
+     "params": [
+       {"name": "start_date", "type": "date", "description": "开始日期（ISO 日期，含当日），须在日历覆盖范围内"},
+       {"name": "end_date", "type": "date", "description": "结束日期（ISO 日期，含当日），须在日历覆盖范围内"},
+       {"name": "market", "type": "str", "default": "cn", "description": "市场：cn 为 A 股，us 为美股", "enum": ["cn", "us"]}
+     ],
+     "returns": "int", "wire": ["count_trading_dates"]},
 
-    {"name": "all_instruments", "module": "instrument", "params": [{"name": "type", "type": "str_or_list?", "default": null}, {"name": "market", "type": "str?", "default": null}, {"name": "source", "type": "str_or_list?", "default": null}, {"name": "as_of", "type": "date?", "default": null}, {"name": "cached", "type": "bool", "default": true, "client_only": true}], "returns": "dataframe (order_book_id, type, market, name, exchange, source)", "wire": ["all_instruments"], "client": "cached by data_version when market is omitted (cached=False skips it)", "server": {"normalize": {"type": "lower"}}},
-    {"name": "instruments", "module": "instrument", "params": [{"name": "order_book_ids", "type": "str_or_list"}, {"name": "as_of", "type": "date?", "default": null}, {"name": "last_known", "type": "bool", "default": false}], "returns": "Instrument? (one code) | list[Instrument] (a list; unknown codes skipped, input order); fields are all_instruments' columns", "wire": ["instruments"]},
+    {"name": "all_instruments", "module": "instrument",
+     "params": [
+       {"name": "type", "type": "str_or_list?", "default": null, "description": "证券类型，单个或列表：stock 股票、index 指数、industry 行业、theme 主题；省略则返回全部类型", "enum": ["stock", "index", "industry", "theme"]},
+       {"name": "market", "type": "str?", "default": null, "description": "市场：cn 为 A 股，us 为美股；省略则返回全部市场", "enum": ["cn", "us"]},
+       {"name": "source", "type": "str_or_list?", "default": null, "description": "给代码编号的机构，单个或列表，如 XSHG（交易所）、CSI（指数发布机构）、SW（行业分类体系）；省略则返回全部"},
+       {"name": "as_of", "type": "date?", "default": null, "description": "观察时点（ISO 日期）：返回那一天的证券目录。省略则取各类型的当前状态；回测应显式传入"},
+       {"name": "cached", "type": "bool", "default": true, "client_only": true, "description": "客户端是否使用按数据版本更新的本地缓存（只在 Python 客户端有效，不发给服务端）"}
+     ],
+     "returns": "dataframe (order_book_id, type, market, name, exchange, source)", "wire": ["all_instruments"], "client": "cached by data_version when market is omitted (cached=False skips it)", "server": {"normalize": {"type": "lower"}}},
+    {"name": "instruments", "module": "instrument",
+     "params": [
+       {"name": "order_book_ids", "type": "str_or_list", "description": "证券代码，单个字符串或列表。格式为 <代码>.<命名空间>，如 600000.XSHG（上交所）、000001.XSHE（深交所）、AAPL.US（美股）、000300.XSHG（指数）。股票、指数、行业、主题可以混在一起"},
+       {"name": "as_of", "type": "date?", "default": null, "description": "观察时点（ISO 日期）：按那一天有效的代码解析。省略则取各类型的当前状态；回测应显式传入"},
+       {"name": "last_known", "type": "bool", "default": false, "description": "为 true 时，as_of 当日已终止上市的股票或指数代码按它最后一次的证券解析"}
+     ],
+     "returns": "Instrument? (one code) | list[Instrument] (a list; unknown codes skipped, input order); fields are all_instruments' columns", "wire": ["instruments"]},
 
-    {"name": "get_price", "module": "price", "params": [{"name": "order_book_ids", "type": "str_or_list"}, {"name": "start_date", "type": "date"}, {"name": "end_date", "type": "date"}, {"name": "frequency", "type": "str", "default": "1d"}, {"name": "fields", "type": "str_or_list?", "default": null}, {"name": "skip_suspended", "type": "bool", "default": false}, {"name": "include_now", "type": "bool", "default": true}, {"name": "adjust_type", "type": "str", "default": "pre"}, {"name": "adjust_orig", "type": "date?", "default": null}], "returns": "dataframe indexed (order_book_id, datetime): the fields", "wire": ["get_price"], "server": {"sort": ["order_book_id", "session_date"]}, "present": {"rename": {"session_date": "datetime"}, "index": ["order_book_id", "datetime"]}},
-    {"name": "get_price_coverage", "module": "price", "params": [{"name": "market", "type": "str", "default": "cn"}], "returns": "{type: {venue: {start, end, raw_end, adjust_cutoff?}}}", "wire": ["get_price_coverage"]},
+    {"name": "get_price", "module": "price",
+     "params": [
+       {"name": "order_book_ids", "type": "str_or_list", "description": "证券代码，单个字符串或列表。格式为 <代码>.<命名空间>，如 600000.XSHG（上交所）、000001.XSHE（深交所）、AAPL.US（美股）、000300.XSHG（指数）。股票与指数可以混在一起，代码按 end_date 当日解析"},
+       {"name": "start_date", "type": "date", "description": "开始日期（ISO 日期，含当日）"},
+       {"name": "end_date", "type": "date", "description": "结束日期（ISO 日期，含当日），不能超出行情覆盖范围；用 get_price_coverage 查询最新日期"},
+       {"name": "frequency", "type": "str", "default": "1d", "description": "频率，目前只发布日频 1d", "enum": ["1d"]},
+       {"name": "fields", "type": "str_or_list?", "default": null, "description": "返回字段，单个或列表；省略则返回全部字段", "enum": ["open", "high", "low", "close", "volume", "turnover", "limit_up", "limit_down"]},
+       {"name": "skip_suspended", "type": "bool", "default": false, "description": "是否去掉无成交（成交量为 0）的日子；默认保留"},
+       {"name": "include_now", "type": "bool", "default": true, "description": "对日频没有影响，仅为兼容常见签名而保留"},
+       {"name": "adjust_type", "type": "str", "default": "pre", "description": "股票的复权方式：pre 前复权，post 后复权，none 不复权（当天的实际成交价）。默认的前复权价不是当天成交价；指数不复权，原样返回", "enum": ["pre", "post", "none"]},
+       {"name": "adjust_orig", "type": "date?", "default": null, "description": "前复权的基准日（ISO 日期）；省略则为 end_date，即价格换算到查询区间最后一天的口径"}
+     ],
+     "columns": [
+       {"name": "order_book_id", "description": "证券代码"},
+       {"name": "datetime", "description": "交易日"},
+       {"name": "open", "description": "开盘价，受 adjust_type 影响", "unit": "A 股为元，指数为点"},
+       {"name": "high", "description": "最高价，受 adjust_type 影响", "unit": "A 股为元，指数为点"},
+       {"name": "low", "description": "最低价，受 adjust_type 影响", "unit": "A 股为元，指数为点"},
+       {"name": "close", "description": "收盘价，受 adjust_type 影响", "unit": "A 股为元，指数为点"},
+       {"name": "volume", "description": "成交量，也受复权影响（与价格反向缩放）；实际成交量用 adjust_type=none", "unit": "股"},
+       {"name": "turnover", "description": "成交额，不受复权影响；美股为 null", "unit": "元"},
+       {"name": "limit_up", "description": "涨停价；美股为 null", "unit": "元"},
+       {"name": "limit_down", "description": "跌停价；美股为 null", "unit": "元"}
+     ],
+     "returns": "dataframe indexed (order_book_id, datetime): the fields", "wire": ["get_price"], "server": {"sort": ["order_book_id", "session_date"]}, "present": {"rename": {"session_date": "datetime"}, "index": ["order_book_id", "datetime"]}},
+    {"name": "get_price_coverage", "module": "price",
+     "params": [
+       {"name": "market", "type": "str", "default": "cn", "description": "市场：cn 为 A 股，us 为美股", "enum": ["cn", "us"]}
+     ],
+     "returns": "{type: {venue: {start, end, raw_end, adjust_cutoff?}}}", "wire": ["get_price_coverage"]},
 
-    {"name": "get_dividends", "module": "corporate_actions", "params": [{"name": "order_book_ids", "type": "str_or_list"}, {"name": "start_date", "type": "date?", "default": null}, {"name": "end_date", "type": "date?", "default": null}, {"name": "fields", "type": "str_or_list?", "default": null}, {"name": "as_of", "type": "date?", "default": null}], "returns": "dataframe", "wire": ["get_dividends"], "server": {"numbers": "float"}},
-    {"name": "get_splits", "module": "corporate_actions", "params": [{"name": "order_book_ids", "type": "str_or_list"}, {"name": "start_date", "type": "date?", "default": null}, {"name": "end_date", "type": "date?", "default": null}, {"name": "fields", "type": "str_or_list?", "default": null}, {"name": "as_of", "type": "date?", "default": null}], "returns": "dataframe", "wire": ["get_splits"], "server": {"numbers": "float"}},
-    {"name": "get_allotments", "module": "corporate_actions", "params": [{"name": "order_book_ids", "type": "str_or_list"}, {"name": "start_date", "type": "date?", "default": null}, {"name": "end_date", "type": "date?", "default": null}, {"name": "fields", "type": "str_or_list?", "default": null}, {"name": "as_of", "type": "date?", "default": null}], "returns": "dataframe", "wire": ["get_allotments"], "server": {"numbers": "float"}},
-    {"name": "get_spinoffs", "module": "corporate_actions", "params": [{"name": "order_book_ids", "type": "str_or_list"}, {"name": "start_date", "type": "date?", "default": null}, {"name": "end_date", "type": "date?", "default": null}, {"name": "fields", "type": "str_or_list?", "default": null}, {"name": "as_of", "type": "date?", "default": null}], "returns": "dataframe", "wire": ["get_spinoffs"], "server": {"numbers": "float"}},
+    {"name": "get_dividends", "module": "corporate_actions",
+     "params": [
+       {"name": "order_book_ids", "type": "str_or_list", "description": "证券代码，单个字符串或列表。格式为 <代码>.<命名空间>，如 600000.XSHG（上交所）、000001.XSHE（深交所）、AAPL.US（美股）、000300.XSHG（指数）"},
+       {"name": "start_date", "type": "date?", "default": null, "description": "起始除权除息日（ISO 日期，含当日）；省略则从首个事件开始"},
+       {"name": "end_date", "type": "date?", "default": null, "description": "结束除权除息日（ISO 日期，含当日）；省略则到最后一个事件"},
+       {"name": "fields", "type": "str_or_list?", "default": null, "description": "返回字段名，单个字符串或列表；省略则返回全部字段"},
+       {"name": "as_of", "type": "date?", "default": null, "description": "观察时点（ISO 日期）：只用截至该日已知的信息。省略则取最新版本，可能包含当时还没有的信息；回测应显式传入"}
+     ],
+     "returns": "dataframe", "wire": ["get_dividends"], "server": {"numbers": "float"}},
+    {"name": "get_splits", "module": "corporate_actions",
+     "params": [
+       {"name": "order_book_ids", "type": "str_or_list", "description": "证券代码，单个字符串或列表。格式为 <代码>.<命名空间>，如 600000.XSHG（上交所）、000001.XSHE（深交所）、AAPL.US（美股）、000300.XSHG（指数）"},
+       {"name": "start_date", "type": "date?", "default": null, "description": "起始除权除息日（ISO 日期，含当日）；省略则从首个事件开始"},
+       {"name": "end_date", "type": "date?", "default": null, "description": "结束除权除息日（ISO 日期，含当日）；省略则到最后一个事件"},
+       {"name": "fields", "type": "str_or_list?", "default": null, "description": "返回字段名，单个字符串或列表；省略则返回全部字段"},
+       {"name": "as_of", "type": "date?", "default": null, "description": "观察时点（ISO 日期）：只用截至该日已知的信息。省略则取最新版本，可能包含当时还没有的信息；回测应显式传入"}
+     ],
+     "returns": "dataframe", "wire": ["get_splits"], "server": {"numbers": "float"}},
+    {"name": "get_allotments", "module": "corporate_actions",
+     "params": [
+       {"name": "order_book_ids", "type": "str_or_list", "description": "证券代码，单个字符串或列表。格式为 <代码>.<命名空间>，如 600000.XSHG（上交所）、000001.XSHE（深交所）、AAPL.US（美股）、000300.XSHG（指数）。配股数据只有 A 股"},
+       {"name": "start_date", "type": "date?", "default": null, "description": "起始除权除息日（ISO 日期，含当日）；省略则从首个事件开始"},
+       {"name": "end_date", "type": "date?", "default": null, "description": "结束除权除息日（ISO 日期，含当日）；省略则到最后一个事件"},
+       {"name": "fields", "type": "str_or_list?", "default": null, "description": "返回字段名，单个字符串或列表；省略则返回全部字段"},
+       {"name": "as_of", "type": "date?", "default": null, "description": "观察时点（ISO 日期）：只用截至该日已知的信息。省略则取最新版本，可能包含当时还没有的信息；回测应显式传入"}
+     ],
+     "returns": "dataframe", "wire": ["get_allotments"], "server": {"numbers": "float"}},
+    {"name": "get_spinoffs", "module": "corporate_actions",
+     "params": [
+       {"name": "order_book_ids", "type": "str_or_list", "description": "证券代码，单个字符串或列表。格式为 <代码>.<命名空间>，如 600000.XSHG（上交所）、000001.XSHE（深交所）、AAPL.US（美股）、000300.XSHG（指数）。分拆数据只有美股"},
+       {"name": "start_date", "type": "date?", "default": null, "description": "起始除权除息日（ISO 日期，含当日）；省略则从首个事件开始"},
+       {"name": "end_date", "type": "date?", "default": null, "description": "结束除权除息日（ISO 日期，含当日）；省略则到最后一个事件"},
+       {"name": "fields", "type": "str_or_list?", "default": null, "description": "返回字段名，单个字符串或列表；省略则返回全部字段"},
+       {"name": "as_of", "type": "date?", "default": null, "description": "观察时点（ISO 日期）：只用截至该日已知的信息。省略则取最新版本，可能包含当时还没有的信息；回测应显式传入"}
+     ],
+     "returns": "dataframe", "wire": ["get_spinoffs"], "server": {"numbers": "float"}},
 
-    {"name": "get_ex_factor", "module": "exfactor", "params": [{"name": "order_book_ids", "type": "str_or_list"}, {"name": "start_date", "type": "date?", "default": null}, {"name": "end_date", "type": "date?", "default": null}], "returns": "dataframe indexed by ex_date: order_book_id, ex_factor, ex_cum_factor", "wire": ["get_ex_factor"]},
+    {"name": "get_ex_factor", "module": "exfactor",
+     "params": [
+       {"name": "order_book_ids", "type": "str_or_list", "description": "证券代码，单个字符串或列表。格式为 <代码>.<命名空间>，如 600000.XSHG（上交所）、000001.XSHE（深交所）、AAPL.US（美股）、000300.XSHG（指数）"},
+       {"name": "start_date", "type": "date?", "default": null, "description": "起始除权日（ISO 日期，含当日）；省略则从最早记录开始"},
+       {"name": "end_date", "type": "date?", "default": null, "description": "结束除权日（ISO 日期，含当日）；省略则到数据截止日"}
+     ],
+     "returns": "dataframe indexed by ex_date: order_book_id, ex_factor, ex_cum_factor", "wire": ["get_ex_factor"]},
 
-    {"name": "get_pit_financials_ex", "module": "financials", "params": [{"name": "order_book_ids", "type": "str_or_list"}, {"name": "fields", "type": "str_or_list"}, {"name": "start_quarter", "type": "str"}, {"name": "end_quarter", "type": "str"}, {"name": "as_of", "type": "date?", "default": null}, {"name": "statements", "type": "str", "default": "latest"}], "returns": "dataframe indexed (order_book_id, quarter): info_date, one column per field, if_adjusted", "wire": ["get_pit_financials_ex"], "server": {"normalize": {"start_quarter": "quarter", "end_quarter": "quarter"}}, "present": {"index": ["order_book_id", "quarter"]}},
-    {"name": "get_financial_metrics", "module": "financials", "params": [{"name": "order_book_ids", "type": "str_or_list"}, {"name": "fields", "type": "str_or_list"}, {"name": "start_date", "type": "date?", "default": null}, {"name": "end_date", "type": "date?", "default": null}], "returns": "dataframe indexed (order_book_id, date): one column per field", "wire": ["get_financial_metrics"], "client": "fields from financialmetrics' catalog (roe_lf, revenue_ttm, net_profit_growth_lyr, ...); no dates: the latest trading day", "server": {"sort": ["order_book_id", "date"]}, "present": {"index": ["order_book_id", "date"]}},
+    {"name": "get_pit_financials_ex", "module": "financials",
+     "params": [
+       {"name": "order_book_ids", "type": "str_or_list", "description": "证券代码，单个字符串或列表。格式为 <代码>.<命名空间>，如 600000.XSHG（上交所）、000001.XSHE（深交所）、AAPL.US（美股）、000300.XSHG（指数）"},
+       {"name": "fields", "type": "str_or_list", "description": "财务字段名，单个或列表，如 total_operating_revenue（营业总收入）、net_income_parent（归母净利润）、net_income（净利润）、assets（总资产）。全部字段、含义与单位见 https://libfinance.readthedocs.io/zh-cn/latest/reference/financial_dictionary.html"},
+       {"name": "start_quarter", "type": "str", "description": "起始报告期，格式为 <年>q<季>，如 2023q4 表示 2023 年年报"},
+       {"name": "end_quarter", "type": "str", "description": "结束报告期，格式与 start_quarter 相同，含该期"},
+       {"name": "as_of", "type": "date?", "default": null, "description": "观察时点（ISO 日期）：只用截至该日已披露的版本，当时还没披露的报告期没有数据。省略则取最新版本，可能包含后来的修订；回测应显式传入"},
+       {"name": "statements", "type": "str", "default": "latest", "description": "latest：每个报告期只返回 as_of 时点最新的一版；all：返回该报告期的全部披露版本，每版一行", "enum": ["latest", "all"]}
+     ],
+     "columns": [
+       {"name": "order_book_id", "description": "证券代码"},
+       {"name": "quarter", "description": "报告期，如 2023q4"},
+       {"name": "info_date", "description": "这一版的披露日期，不晚于 as_of"},
+       {"name": "<请求的财务字段>", "description": "每个请求的字段一列；含义与单位见 https://libfinance.readthedocs.io/zh-cn/latest/reference/financial_dictionary.html", "unit": "金额为报告币种的元，每股指标为元/股，股数为股"},
+       {"name": "if_adjusted", "description": "0 为原始披露值；1 取自后来报告的比较期，数值可能修订过"}
+     ],
+     "returns": "dataframe indexed (order_book_id, quarter): info_date, one column per field, if_adjusted", "wire": ["get_pit_financials_ex"], "server": {"normalize": {"start_quarter": "quarter", "end_quarter": "quarter"}}, "present": {"index": ["order_book_id", "quarter"]}},
+    {"name": "get_financial_metrics", "module": "financials",
+     "params": [
+       {"name": "order_book_ids", "type": "str_or_list", "description": "证券代码，单个字符串或列表。格式为 <代码>.<命名空间>，如 600000.XSHG（上交所）、000001.XSHE（深交所）、AAPL.US（美股）、000300.XSHG（指数）"},
+       {"name": "fields", "type": "str_or_list", "description": "指标名，单个或列表，如 roe_lf、revenue_ttm、net_profit_growth_lyr、debt_to_assets_lf。全部指标、公式与单位见 https://libfinance.readthedocs.io/zh-cn/latest/reference/financial_dictionary.html"},
+       {"name": "start_date", "type": "date?", "default": null, "description": "开始日期（ISO 日期，含当日）；与 end_date 都省略时取最近一个交易日"},
+       {"name": "end_date", "type": "date?", "default": null, "description": "结束日期（ISO 日期，含当日）"}
+     ],
+     "returns": "dataframe indexed (order_book_id, date): one column per field", "wire": ["get_financial_metrics"], "client": "fields from financialmetrics' catalog (roe_lf, revenue_ttm, net_profit_growth_lyr, ...); no dates: the latest trading day", "server": {"sort": ["order_book_id", "date"]}, "present": {"index": ["order_book_id", "date"]}},
 
-    {"name": "get_factor_exposure", "module": "factors", "params": [{"name": "order_book_ids", "type": "str_or_list"}, {"name": "factor_names", "type": "str_or_list"}, {"name": "start_date", "type": "date"}, {"name": "end_date", "type": "date"}, {"name": "universe", "type": "str_or_list?", "default": null}], "returns": "dataframe indexed (order_book_id, date): one float32 column per factor, named in full", "wire": ["get_factor_exposure"], "client": "factor names in full: a library owner/library[@rev] (all its factors) or owner/library/factor[@rev]; universe: the codes cross-sectional factors are computed over (default: each day's A-share market)", "present": {"index": ["order_book_id", "date"]}},
-    {"name": "list_factor_libraries", "module": "factors", "params": [], "returns": "dataframe: name, version, factors, description", "wire": ["list_factor_libraries"], "present": {"records": ["name", "version", "factors", "description"]}},
-    {"name": "list_factors", "module": "factors", "params": [{"name": "library", "type": "str?", "default": null}], "returns": "list[str] (full factor names with their revision: owner/library/factor@vX.Y.Z)", "wire": ["list_factors"]},
+    {"name": "get_factor_exposure", "module": "factors",
+     "params": [
+       {"name": "order_book_ids", "type": "str_or_list", "description": "证券代码，单个字符串或列表。格式为 <代码>.<命名空间>，如 600000.XSHG（上交所）、000001.XSHE（深交所）、AAPL.US（美股）、000300.XSHG（指数）"},
+       {"name": "factor_names", "type": "str_or_list", "description": "因子库名或因子全名，单个或列表，如 system/barra-cne5（整个库）、system/qlib/MA5（单个因子）。用 list_factors 查全名，含义见 https://libfinance.readthedocs.io/zh-cn/latest/reference/factor_dictionary.html"},
+       {"name": "start_date", "type": "date", "description": "开始日期（ISO 日期，含当日）；与 end_date 相同时是当天的截面"},
+       {"name": "end_date", "type": "date", "description": "结束日期（ISO 日期，含当日）"},
+       {"name": "universe", "type": "str_or_list?", "default": null, "description": "截面因子的计算范围，单个代码或列表；省略则为当天全部 A 股。只影响截面因子"}
+     ],
+     "returns": "dataframe indexed (order_book_id, date): one float32 column per factor, named in full", "wire": ["get_factor_exposure"], "client": "factor names in full: a library owner/library[@rev] (all its factors) or owner/library/factor[@rev]; universe: the codes cross-sectional factors are computed over (default: each day's A-share market)", "present": {"index": ["order_book_id", "date"]}},
+    {"name": "list_factor_libraries", "module": "factors",
+     "params": [],
+     "returns": "dataframe: name, version, factors, description", "wire": ["list_factor_libraries"], "present": {"records": ["name", "version", "factors", "description"]}},
+    {"name": "list_factors", "module": "factors",
+     "params": [
+       {"name": "library", "type": "str?", "default": null, "description": "因子库名，如 system/barra-cne5；省略则返回全部库的因子"}
+     ],
+     "returns": "list[str] (full factor names with their revision: owner/library/factor@vX.Y.Z)", "wire": ["list_factors"]},
 
-    {"name": "get_index_constituents", "module": "index_components", "params": [{"name": "order_book_id", "type": "str"}, {"name": "as_of", "type": "date?", "default": null}], "returns": "list[str]? (the members' order_book_ids; null when the index did not exist that day)", "wire": ["get_index_constituents"]},
-    {"name": "get_instrument_indices", "module": "index_components", "params": [{"name": "order_book_ids", "type": "str_or_list"}, {"name": "source", "type": "str?", "default": null}, {"name": "as_of", "type": "date?", "default": null}], "returns": "dataframe: order_book_id, related_order_book_id (the index), source, market, level", "wire": ["get_instrument_indices"]},
-    {"name": "get_index_weights", "module": "index_components", "params": [{"name": "order_book_id", "type": "str"}, {"name": "as_of", "type": "date?", "default": null}], "returns": "dataframe: order_book_id (the member), weight, methodology, source (the index publisher), basis (origin / reconstructed), date (the snapshot day, or as_of when drifted), quality_flags", "wire": ["get_index_weights"], "client": "monthly snapshots; on any other day the latest one before it drifted by each member's adjusted return (quality_flags has DRIFTED)"},
-    {"name": "get_industry_constituents", "module": "industry", "params": [{"name": "order_book_id", "type": "str"}, {"name": "as_of", "type": "date?", "default": null}], "returns": "list[str]? (the members' order_book_ids; null when the industry did not exist that day)", "wire": ["get_industry_constituents"]},
-    {"name": "get_instrument_industry", "module": "industry", "params": [{"name": "order_book_ids", "type": "str_or_list"}, {"name": "source", "type": "str?", "default": null}, {"name": "level", "type": "int?", "default": null}, {"name": "as_of", "type": "date?", "default": null}], "returns": "dataframe: order_book_id, related_order_book_id (the industry), source, market, level", "wire": ["get_instrument_industry"]},
-    {"name": "get_industry_weights", "module": "industry", "params": [{"name": "order_book_id", "type": "str"}, {"name": "as_of", "type": "date?", "default": null}], "returns": "dataframe: order_book_id (the member), weight, methodology, source, effective_from, effective_to", "wire": ["get_industry_weights"]},
-    {"name": "get_theme_constituents", "module": "theme", "params": [{"name": "order_book_id", "type": "str"}, {"name": "as_of", "type": "date?", "default": null}], "returns": "list[str]? (the members' order_book_ids; null when the theme did not exist that day)", "wire": ["get_theme_constituents"]},
-    {"name": "get_instrument_themes", "module": "theme", "params": [{"name": "order_book_ids", "type": "str_or_list"}, {"name": "source", "type": "str?", "default": null}, {"name": "as_of", "type": "date?", "default": null}], "returns": "dataframe: order_book_id, related_order_book_id (the theme), source, market, level", "wire": ["get_instrument_themes"]},
-    {"name": "get_theme_weights", "module": "theme", "params": [{"name": "order_book_id", "type": "str"}, {"name": "as_of", "type": "date?", "default": null}], "returns": "dataframe: order_book_id (the member), weight, methodology, source, effective_from, effective_to", "wire": ["get_theme_weights"]},
+    {"name": "get_index_constituents", "module": "index_components",
+     "params": [
+       {"name": "order_book_id", "type": "str", "description": "指数代码，如 000300.XSHG（沪深300）、SPX.US"},
+       {"name": "as_of", "type": "date?", "default": null, "description": "观察时点（ISO 日期）：返回那一天的成分或归属。省略则取数据已确认的最新日期；回测应显式传入"}
+     ],
+     "returns": "list[str]? (the members' order_book_ids; null when the index did not exist that day)", "wire": ["get_index_constituents"]},
+    {"name": "get_instrument_indices", "module": "index_components",
+     "params": [
+       {"name": "order_book_ids", "type": "str_or_list", "description": "证券代码，单个字符串或列表。格式为 <代码>.<命名空间>，如 600000.XSHG（上交所）、000001.XSHE（深交所）、AAPL.US（美股）、000300.XSHG（指数）"},
+       {"name": "source", "type": "str?", "default": null, "description": "指数发布机构，如 CSI、SPDJI；省略则返回全部发布机构"},
+       {"name": "as_of", "type": "date?", "default": null, "description": "观察时点（ISO 日期）：返回那一天的成分或归属。省略则取数据已确认的最新日期；回测应显式传入"}
+     ],
+     "returns": "dataframe: order_book_id, related_order_book_id (the index), source, market, level", "wire": ["get_instrument_indices"]},
+    {"name": "get_index_weights", "module": "index_components",
+     "params": [
+       {"name": "order_book_id", "type": "str", "description": "指数代码，如 000300.XSHG（沪深300）、SPX.US"},
+       {"name": "as_of", "type": "date?", "default": null, "description": "观察时点（ISO 日期）：返回那一天的权重。省略则取指数已确认的最新日期；回测应显式传入"}
+     ],
+     "columns": [
+       {"name": "order_book_id", "description": "成分证券代码"},
+       {"name": "weight", "description": "权重，同一天内加总为 1", "unit": "小数，0.01 即 1%"},
+       {"name": "methodology", "description": "权重的计算方式，如 VENDOR_SNAPSHOT 为发布的权重快照原样使用"},
+       {"name": "source", "description": "指数发布机构"},
+       {"name": "basis", "description": "权重的来历：origin 由数据源直接发布，reconstructed 按指数编制方法重构"},
+       {"name": "date", "description": "权重所在的日子：月末快照日；由快照漂移得到时为 as_of"},
+       {"name": "quality_flags", "description": "已知的近似，列表；DRIFTED 表示由最近一期快照按复权收益率漂移得到，空列表表示没有已知近似"}
+     ],
+     "returns": "dataframe: order_book_id (the member), weight, methodology, source (the index publisher), basis (origin / reconstructed), date (the snapshot day, or as_of when drifted), quality_flags", "wire": ["get_index_weights"], "client": "monthly snapshots; on any other day the latest one before it drifted by each member's adjusted return (quality_flags has DRIFTED)"},
+    {"name": "get_industry_constituents", "module": "industry",
+     "params": [
+       {"name": "order_book_id", "type": "str", "description": "行业代码，格式为 <分类代码>.<分类体系>，如 480000.SW（申万银行）、10.GICS"},
+       {"name": "as_of", "type": "date?", "default": null, "description": "观察时点（ISO 日期）：返回那一天的成分或归属。省略则取数据已确认的最新日期；回测应显式传入"}
+     ],
+     "returns": "list[str]? (the members' order_book_ids; null when the industry did not exist that day)", "wire": ["get_industry_constituents"]},
+    {"name": "get_instrument_industry", "module": "industry",
+     "params": [
+       {"name": "order_book_ids", "type": "str_or_list", "description": "证券代码，单个字符串或列表。格式为 <代码>.<命名空间>，如 600000.XSHG（上交所）、000001.XSHE（深交所）、AAPL.US（美股）、000300.XSHG（指数）"},
+       {"name": "source", "type": "str?", "default": null, "description": "分类体系，如 SW（申万）、GICS；省略则返回全部分类体系"},
+       {"name": "level", "type": "int?", "default": null, "description": "分类层级，1 最粗（申万有 1、2、3 级）；省略则返回全部层级"},
+       {"name": "as_of", "type": "date?", "default": null, "description": "观察时点（ISO 日期）：返回那一天的成分或归属。省略则取数据已确认的最新日期；回测应显式传入"}
+     ],
+     "returns": "dataframe: order_book_id, related_order_book_id (the industry), source, market, level", "wire": ["get_instrument_industry"]},
+    {"name": "get_industry_weights", "module": "industry",
+     "params": [
+       {"name": "order_book_id", "type": "str", "description": "行业代码，格式为 <分类代码>.<分类体系>，如 480000.SW（申万银行）、10.GICS"},
+       {"name": "as_of", "type": "date?", "default": null, "description": "观察时点（ISO 日期）：返回那一天的成分或归属。省略则取数据已确认的最新日期；回测应显式传入"}
+     ],
+     "returns": "dataframe: order_book_id (the member), weight, methodology, source, effective_from, effective_to", "wire": ["get_industry_weights"]},
+    {"name": "get_theme_constituents", "module": "theme",
+     "params": [
+       {"name": "order_book_id", "type": "str", "description": "主题代码，如 300008.THS"},
+       {"name": "as_of", "type": "date?", "default": null, "description": "观察时点（ISO 日期）：返回那一天的成分或归属。省略则取数据已确认的最新日期；回测应显式传入"}
+     ],
+     "returns": "list[str]? (the members' order_book_ids; null when the theme did not exist that day)", "wire": ["get_theme_constituents"]},
+    {"name": "get_instrument_themes", "module": "theme",
+     "params": [
+       {"name": "order_book_ids", "type": "str_or_list", "description": "证券代码，单个字符串或列表。格式为 <代码>.<命名空间>，如 600000.XSHG（上交所）、000001.XSHE（深交所）、AAPL.US（美股）、000300.XSHG（指数）"},
+       {"name": "source", "type": "str?", "default": null, "description": "主题定义方，如 THS；省略则返回全部定义方"},
+       {"name": "as_of", "type": "date?", "default": null, "description": "观察时点（ISO 日期）：返回那一天的成分或归属。省略则取数据已确认的最新日期；回测应显式传入"}
+     ],
+     "returns": "dataframe: order_book_id, related_order_book_id (the theme), source, market, level", "wire": ["get_instrument_themes"]},
+    {"name": "get_theme_weights", "module": "theme",
+     "params": [
+       {"name": "order_book_id", "type": "str", "description": "主题代码，如 300008.THS"},
+       {"name": "as_of", "type": "date?", "default": null, "description": "观察时点（ISO 日期）：返回那一天的成分或归属。省略则取数据已确认的最新日期；回测应显式传入"}
+     ],
+     "returns": "dataframe: order_book_id (the member), weight, methodology, source, effective_from, effective_to", "wire": ["get_theme_weights"]},
 
-    {"name": "get_shares", "module": "shares", "params": [{"name": "order_book_ids", "type": "str_or_list"}, {"name": "start_date", "type": "date?", "default": null}, {"name": "end_date", "type": "date?", "default": null}, {"name": "fields", "type": "str_or_list?", "default": null}, {"name": "as_of", "type": "date?", "default": null}], "returns": "dataframe indexed (order_book_id, date): one column per unified share field", "wire": ["get_shares"], "client": "fields within free_float_shares, issued_shares, preferred_shares, restricted_shares, shares_outstanding, tradable_shares (the unified fields, every market)", "server": {"sort": ["order_book_id", "date"]}, "present": {"index": ["order_book_id", "date"]}},
-    {"name": "get_turnover_rate", "module": "shares", "params": [{"name": "order_book_ids", "type": "str_or_list"}, {"name": "start_date", "type": "date?", "default": null}, {"name": "end_date", "type": "date?", "default": null}], "returns": "dataframe indexed (order_book_id, date): turnover_rate", "wire": ["get_turnover_rate"], "client": "CN A shares and US stocks; a fraction (0.01 is 1%); one date: that day; no dates: each venue's latest trading day with bars in the last two weeks", "server": {"sort": ["order_book_id", "date"]}, "present": {"index": ["order_book_id", "date"]}},
+    {"name": "get_shares", "module": "shares",
+     "params": [
+       {"name": "order_book_ids", "type": "str_or_list", "description": "证券代码，单个字符串或列表。格式为 <代码>.<命名空间>，如 600000.XSHG（上交所）、000001.XSHE（深交所）、AAPL.US（美股）、000300.XSHG（指数）"},
+       {"name": "start_date", "type": "date?", "default": null, "description": "开始日期（ISO 日期，含当日）；省略则为 end_date 前 92 天"},
+       {"name": "end_date", "type": "date?", "default": null, "description": "结束日期（ISO 日期，含当日）；省略则为交易日历的最后一个交易日"},
+       {"name": "fields", "type": "str_or_list?", "default": null, "description": "股本字段，单个或列表；省略则返回全部字段", "enum": ["issued_shares", "tradable_shares", "restricted_shares", "free_float_shares", "preferred_shares", "shares_outstanding"]},
+       {"name": "as_of", "type": "date?", "default": null, "description": "观察时点（ISO 日期）：只用截至该日已知的信息。省略则取最新版本，可能包含当时还没有的信息；回测应显式传入"}
+     ],
+     "columns": [
+       {"name": "order_book_id", "description": "证券代码"},
+       {"name": "date", "description": "交易日"},
+       {"name": "issued_shares", "description": "已发行股本（总股本，公司层级）", "unit": "股"},
+       {"name": "tradable_shares", "description": "可流通股本（A 股为流通 A 股）", "unit": "股"},
+       {"name": "restricted_shares", "description": "限售（非流通）股本", "unit": "股"},
+       {"name": "free_float_shares", "description": "自由流通股本：剔除限售、控股股东等持股后的部分（A 股为供应商估算）", "unit": "股"},
+       {"name": "preferred_shares", "description": "优先股", "unit": "股"},
+       {"name": "shares_outstanding", "description": "流通在外股数（证券层级）；A 股为 null", "unit": "股"}
+     ],
+     "returns": "dataframe indexed (order_book_id, date): one column per unified share field", "wire": ["get_shares"], "client": "fields within free_float_shares, issued_shares, preferred_shares, restricted_shares, shares_outstanding, tradable_shares (the unified fields, every market)", "server": {"sort": ["order_book_id", "date"]}, "present": {"index": ["order_book_id", "date"]}},
+    {"name": "get_turnover_rate", "module": "shares",
+     "params": [
+       {"name": "order_book_ids", "type": "str_or_list", "description": "证券代码，单个字符串或列表。格式为 <代码>.<命名空间>，如 600000.XSHG（上交所）、000001.XSHE（深交所）、AAPL.US（美股）、000300.XSHG（指数）"},
+       {"name": "start_date", "type": "date?", "default": null, "description": "开始日期（ISO 日期，含当日）；只给一个日期时取那一天"},
+       {"name": "end_date", "type": "date?", "default": null, "description": "结束日期（ISO 日期，含当日）；两个日期都省略时，取各市场最近两周内最后一个有行情的交易日"}
+     ],
+     "columns": [
+       {"name": "order_book_id", "description": "证券代码"},
+       {"name": "date", "description": "交易日；停牌日没有行"},
+       {"name": "turnover_rate", "description": "换手率。A 股为未复权成交量 ÷ 自由流通股本（没有时用流通股本），美股为未复权成交量 ÷ 当日已发行股数", "unit": "小数，0.01 即 1%"}
+     ],
+     "returns": "dataframe indexed (order_book_id, date): turnover_rate", "wire": ["get_turnover_rate"], "client": "CN A shares and US stocks; a fraction (0.01 is 1%); one date: that day; no dates: each venue's latest trading day with bars in the last two weeks", "server": {"sort": ["order_book_id", "date"]}, "present": {"index": ["order_book_id", "date"]}},
 
-    {"name": "get_last_quotes", "module": "live_quote", "params": [{"name": "order_book_ids", "type": "list[str]"}], "returns": "{order_book_id: Quote?}", "wire": ["get_last_quotes"]}
+    {"name": "get_last_quotes", "module": "live_quote",
+     "params": [
+       {"name": "order_book_ids", "type": "list[str]", "description": "证券代码列表，只查一只也要用列表。格式为 <代码>.<命名空间>，如 600000.XSHG（上交所）、000001.XSHE（深交所）、AAPL.US（美股）、000300.XSHG（指数）"}
+     ],
+     "returns": "{order_book_id: Quote?}", "wire": ["get_last_quotes"]}
   ]
 }

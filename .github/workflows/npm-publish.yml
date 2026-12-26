@@ -1,7 +1,8 @@
-# Publish the TypeScript client (ts/, npm @stateoftheart-quant/libfinance) when a GitHub Release is published, together
+# Publish the TypeScript client (ts/, npm @stateoftheart-quant/libfinance) and the command line tool (cli/, npm
+# @stateoftheart-quant/libfinance-cli) when a GitHub Release is published, together
 # with python-publish.yml: one tag v<VERSION> releases PyPI and npm at the same version.
 #
-# Authentication: npm trusted publishing (OIDC, no token) once the package's settings on npmjs.com list this
+# Authentication, for each package: npm trusted publishing (OIDC, no token) once the package's settings on npmjs.com list this
 # repository, this workflow (npm-publish.yml) and the environment `npm`. The very first publish, before the
 # package exists, uses the repository secret NPM_TOKEN; delete it once trusted publishing is configured.
 
@@ -44,6 +45,18 @@ jobs:
         npm test
         npm run check-gen
     - name: Publish
+      run: npm publish
+      env:
+        NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+    - name: Build and test the CLI
+      working-directory: cli
+      run: |
+        npm run check-version
+        npm ci
+        npm test
+        npm run check-gen
+    - name: Publish the CLI
+      working-directory: cli
       run: npm publish
       env:
         NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
