@@ -199,11 +199,7 @@ API 参考按合约信息和交易日历、行情、基本面、行业与指数�
 
 ## 社区
 
-问题与需求请提 [Issue](https://github.com/StateOfTheArt-quant/libfinance/issues)。关注公众号获取更新：
-
-<div align="center">
-    <img alt="微信公众号二维码" src="https://raw.githubusercontent.com/StateOfTheArt-quant/libfinance/main/docs/_shared/_static/img/code.png" width="600" height="220">
-</div>
+问题与需求请提 [Issue](https://github.com/StateOfTheArt-quant/libfinance/issues)。
 
 ## 仓库结构
 
