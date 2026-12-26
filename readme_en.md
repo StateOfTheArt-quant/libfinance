@@ -199,8 +199,4 @@ The API reference groups functions into contracts and calendars, market data, fu
 
 ## Community
 
-Questions and requests are welcome in [Issues](https://github.com/StateOfTheArt-quant/libfinance/issues). Follow us on WeChat for updates:
-
-<div align="center">
-    <img alt="WeChat QR code" src="https://raw.githubusercontent.com/StateOfTheArt-quant/libfinance/main/docs/_shared/_static/img/code.png" width="600" height="220">
-</div>
+Questions and requests are welcome in [Issues](https://github.com/StateOfTheArt-quant/libfinance/issues).
