@@ -9,7 +9,8 @@ The interface is everything but `version` and `notes`. Rules (0.x: the minor num
       a wire function or user function removed; a parameter removed, renamed, reordered, made required
       or given another type or default; a return encoding changed; a function's wire list shrunk
     compatible change 0.y.z -> 0.y.(z+1)     (from 1.0.0 on: x.y.z -> x.(y+1).0)
-      a function added; an optional parameter appended; notes, targets, client remarks, a function's wire
+      a function added; an optional parameter appended; documentation (notes, summary, description, enum,
+      columns, param_docs), targets, client remarks, a function's wire
       list (old wire functions stay: switching a function to a new one breaks no client) edited
     no change         any version (a renumbering alone passes)
 
@@ -35,7 +36,7 @@ _REQUIRED = object()
 
 
 def _param(p):
-    """What a caller relies on: name, type, default (annotations such as client_only are not interface)."""
+    """What a caller relies on: name, type, default (annotations such as client_only, description and enum are not interface)."""
     return (p["name"], p.get("type"), p.get("default", _REQUIRED))
 
 

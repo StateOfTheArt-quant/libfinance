@@ -11,7 +11,7 @@ const out = join(here, "..", "src", "functions.ts");
 const apiOut = join(here, "..", "src", "api.ts");
 
 function tsType(s) {
-  if (!s || Object.keys(s).filter((k) => !["description", "default", "format"].includes(k)).length === 0) return "unknown";
+  if (!s || Object.keys(s).filter((k) => !["description", "default", "format", "enum"].includes(k)).length === 0) return "unknown";
   if (s.anyOf) return [...new Set(s.anyOf.map(tsType))].join(" | ");
   switch (s.type) {
     case "string": return "string";
@@ -45,8 +45,11 @@ for (const [path, item] of Object.entries(spec.paths)) {
   iface += doc(`Arguments of \`${wire}\`.`, "");
   iface += `export interface ${P} {\n`;
   for (const [name, s] of Object.entries(props)) {
-    if (s.default !== undefined) iface += doc(`Server default: ${JSON.stringify(s.default)}`, "  ");
-    else if (s.format === "date" || s.anyOf?.some((x) => x.format === "date")) iface += doc("ISO day, e.g. \"2026-12-01\"", "  ");
+    const isDay = s.format === "date" || s.anyOf?.some((x) => x.format === "date");
+    const about = [s.description];
+    if (s.default !== undefined) about.push(`Server default: ${JSON.stringify(s.default)}`);
+    else if (isDay && !s.description) about.push("ISO day, e.g. \"2026-12-01\"");
+    if (about.some(Boolean)) iface += doc(about.filter(Boolean).join("\n"), "  ");
     iface += `  ${name}${required.has(name) ? "" : "?"}: ${tsType(s)};\n`;
   }
   iface += "}\n\n";
