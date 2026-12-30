@@ -92,6 +92,11 @@ Reading common errors
     *   - ``has N corporate action(s) with no factor in this release``
         - Back-adjustment spans an unpriceable historical event. The message names
           a safe start date; re-query from there
+    *   - ``get_price: 这些证券在所列日期有公司行动或原因不明的除权，但没有可靠的复权因子``
+        - A warning, not an error: the listed securities have an event without a reliable
+          factor, taken as no adjustment, so adjusted prices and volumes across that day
+          are unreliable. Query from after that day, or use ``adjust_type="none"``.
+          Clients before 0.1.13 do not show it
     *   - ``命名空间 'xxx' 没有 market='us' 的 provider``
         - That function has no data for this market, see :doc:`us_market`
     *   - ``AmbiguousMarketError: ... 绑定了多个市场``

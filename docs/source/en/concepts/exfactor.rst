@@ -77,8 +77,10 @@ zero.
    The factor pipeline aligns security identities, event terms and reference
    prices, handles revisions, cancellations and duplicates, and cross-checks
    available exchange reference information. Pending, incomplete and unpriceable
-   events are distinguished from no action. Adjustment queries spanning
-   unpriceable events are blocked instead of filled with plausible defaults.
+   events are distinguished from no action. Across an unpriceable event
+   :func:`~libfinance.get_ex_factor` refuses; :func:`~libfinance.get_price` still
+   answers, applies no adjustment that day, and names the securities and days in a
+   ``UserWarning``: adjusted prices and volumes across that day are unreliable.
    Event-family coverage remains specific to each dataset.
 
    Use :func:`~libfinance.get_ex_factor` to inspect event factors, cumulative factors and
@@ -192,8 +194,8 @@ A smooth curve alone is insufficient. The factor pipeline must establish:
   status; combine same-day actions and avoid duplicate multiplication.
 * **Explainable calculations:** preserve pricing inputs, event terms,
   source and status, and cross-check available exchange reference information.
-* **Explicit gaps:** reject uncovered periods and unpriceable events rather
-  than treating them as no action. A factor of 1 needs evidence of no action.
+* **Explicit gaps:** reject uncovered periods, and reject or warn about
+  unpriceable events, rather than silently treating them as no action. A factor of 1 needs evidence of no action.
 
 Revisions and cancellations require recomputing the cumulative factors from
 the selected version, not appending another event. Raw prices, event records,

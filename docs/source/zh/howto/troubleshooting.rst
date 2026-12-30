@@ -86,6 +86,9 @@
         - 目前只有日频。用 ``frequency="1d"``
     *   - ``has N corporate action(s) with no factor in this release``
         - 后复权跨过了无法定价的历史事件。报错里给了安全的起始日期，按它重取
+    *   - ``get_price: 这些证券在所列日期有公司行动或原因不明的除权，但没有可靠的复权因子``
+        - 警告，不是报错：当天按不调整处理，跨过该日的复权价格与成交量不可靠。
+          改取该日之后的区间，或用 ``adjust_type="none"`` 取原始价格。0.1.13 之前的客户端不显示它
     *   - ``命名空间 'xxx' 没有 market='us' 的 provider``
         - 这个接口在该市场没有数据，见 :doc:`us_market`
     *   - ``AmbiguousMarketError: ... 绑定了多个市场``
